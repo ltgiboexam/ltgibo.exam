@@ -1538,7 +1538,7 @@ const Hm=()=>{const d=ld(KD).slice().sort((x,y)=>(y.date||0)-(x.date||0)),nm=ld(
 </section>
 ${d.length?`<div class="hsec"><h3>Đề gần đây</h3><button class="lnk" data-a="done">Xem tất cả${d.length>sh.length?` (${d.length})`:''}</button></div>${MRG}<div class="hrc">${sh.map((x,i)=>`<button class="hri q${i%5}" data-a="rco" data-id="${x.id}">${x.best!=null?mr(x.best):`<i class="hrn">${I('play',18,2.2)}</i>`}<b>${esc(x.title)}</b><span>${x.n} câu · ${x.tries?`đã làm ${x.tries} lần`:'chưa làm xong'}</span></button>`).join('')}</div>`
  :`<div class="hsw"><div class="hst"><span><i>${I('copy',14,2.4)}</i>Copy mã</span><i class="har">${I('chevR',14,2.4)}</i><span><i>${I('paste',14,2.4)}</i>Dán vào</span><i class="har">${I('chevR',14,2.4)}</i><span><i>${I('trophy',14,2.4)}</i>Có điểm ngay</span></div></div>`}
-<div class="tch"><span>Giáo viên?</span><button class="b sm2 tcb" data-a="create">${I('pen',15,2.2)}<span>Tạo đề</span></button>${nm?`<button class="b sm2 tcb" data-a="mine">${I('doc',15,2.2)}<span>Đề đã tạo · ${nm}</span></button>`:''}</div></div>`};
+<div class="tch"><span>Thiếu đề, chưa có đề? </span><button class="b sm2 tcb" data-a="create">${I('pen',15,2.2)}<span>Tạo đề</span></button>${nm?`<button class="b sm2 tcb" data-a="mine">${I('doc',15,2.2)}<span>Đề đã tạo · ${nm}</span></button>`:''}</div></div>`};
 /* Nhận diện mã ngay khi dán hoặc gõ: mã dài thì đọc thử và hiện tên đề, mã ngắn thì báo sẽ tìm, mã sai thì nhắc cách sửa */
 let JCT=0,JC={s:'',st:'',h:''};
 const jxt=(ic,t,d)=>`<div class="jxt"><div class="jxh"><i class="jxti">${ic}</i><div class="jxtt"><b>${t}</b> <small>${d}</small></div></div></div>`;
