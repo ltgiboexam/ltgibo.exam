@@ -1196,22 +1196,21 @@ let MUTE=false;try{MUTE=localStorage.getItem('sx:mute')==='1'}catch(e){}
 const hp=p=>{if(!MUTE)try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const AU={},LT={};let VK=1,LS=0,LSUM=0,VOL='m';try{VOL=localStorage.getItem('sx:vol')==='s'?'s':'m'}catch(e){}
 const VLV={m:1,s:.4};
-/* Âm thanh êm tai. Mọi tiếng đi qua một kênh tổng:
-   giảm vùng 2–4 kHz (vùng tai nhạy nhất, loa điện thoại hay rít) → cắt cao tần → nén/giới hạn (nhiều tiếng chồng nhau không to vọt)
-   → nút âm lượng Vừa / Nhỏ. Không làm méo (bỏ bão hòa), tiếng vang là một phòng nhỏ, tối, rất nhẹ; máy yếu thì bỏ vang. */
-function mk(c){const o=c.createGain(),pk=c.createBiquadFilter(),hs=c.createBiquadFilter(),lp=c.createBiquadFilter(),cp=c.createDynamicsCompressor(),mv=c.createGain();
- pk.type='peaking';pk.frequency.value=2800;pk.Q.value=.8;pk.gain.value=-5;
- hs.type='highshelf';hs.frequency.value=4000;hs.gain.value=-6;
- lp.type='lowpass';lp.frequency.value=6500;lp.Q.value=.5;
- cp.threshold.value=-18;cp.knee.value=10;cp.ratio.value=6;cp.attack.value=.003;cp.release.value=.25;
- mv.gain.value=VLV[VOL]||1;
- o.connect(pk);pk.connect(hs);hs.connect(lp);lp.connect(cp);cp.connect(mv);mv.connect(c.destination);
+/* Bộ âm thanh "Vui tươi": gỗ marimba tròn, bong bóng, vỗ tay, huýt sáo. Mọi tiếng đi qua một kênh tổng:
+   bỏ tiếng ù dưới 70 Hz → giảm nhẹ vùng chói 3 kHz → nén nhẹ cho đều → bù âm lượng → chặn đỉnh (to, rõ mà không rè)
+   → nút âm lượng Vừa / Nhỏ. Vang của một phòng nhỏ (0,8 giây); máy yếu thì bỏ vang. */
+function mk(c){const o=c.createGain(),hp=c.createBiquadFilter(),eq=c.createBiquadFilter(),hs=c.createBiquadFilter(),cp=c.createDynamicsCompressor(),mg=c.createGain(),lm=c.createDynamicsCompressor(),mv=c.createGain();
+ hp.type='highpass';hp.frequency.value=70;hp.Q.value=.6;eq.type='peaking';eq.frequency.value=3000;eq.Q.value=.9;eq.gain.value=-2;hs.type='highshelf';hs.frequency.value=9000;hs.gain.value=-3;
+ cp.threshold.value=-18;cp.knee.value=10;cp.ratio.value=3;cp.attack.value=.003;cp.release.value=.2;mg.gain.value=2.4;
+ lm.threshold.value=-3;lm.knee.value=0;lm.ratio.value=20;lm.attack.value=.001;lm.release.value=.08;mv.gain.value=VLV[VOL]||1;
+ o.connect(hp);hp.connect(eq);eq.connect(hs);hs.connect(cp);cp.connect(mg);mg.connect(lm);lm.connect(mv);mv.connect(c.destination);
  const rv=c.createGain();
- if(!LITE()&&c.createConvolver)try{const cv=c.createConvolver(),sr=c.sampleRate,L=Math.floor(sr*.7),b=c.createBuffer(2,L,sr);
-  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let y=0;for(let i=0;i<L;i++){y+=((Math.random()*2-1)-y)*.2;d[i]=y*Math.pow(1-i/L,3)}}
-  cv.buffer=b;const wl=c.createBiquadFilter(),wg=c.createGain();wl.type='lowpass';wl.frequency.value=2200;wg.gain.value=.45;rv.connect(cv);cv.connect(wl);wl.connect(wg);wg.connect(o)}catch(e){}
+ if(!LITE()&&c.createConvolver)try{const cv=c.createConvolver(),sr=c.sampleRate,L=Math.floor(sr*.8),b=c.createBuffer(2,L,sr);
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let y=0;for(let i=0;i<L;i++){y+=((Math.random()*2-1)-y)*.6;d[i]=y*Math.pow(1-i/L,3)}}
+  cv.buffer=b;const wl=c.createBiquadFilter();wl.type='lowpass';wl.frequency.value=5600;rv.connect(cv);cv.connect(wl);wl.connect(o)}catch(e){}
  const z=c.createBuffer(1,c.sampleRate,c.sampleRate),zd=z.getChannelData(0);for(let i=0;i<zd.length;i++)zd[i]=Math.random()*2-1;return{c,o,rv,z,mv}}
 function setVol(v){VOL=v==='s'?'s':'m';try{localStorage.setItem('sx:vol',VOL)}catch(e){}const c=AU.c;if(c&&AU.mv)try{AU.mv.gain.setTargetAtTime(VLV[VOL],c.currentTime,.03)}catch(e){}}
+
 /* iPhone/iPad (Safari, WebKit): khi chuyển sang app khác, có cuộc gọi hay app khác phát nhạc, iOS "đóng băng" bộ âm thanh của web
    (trạng thái interrupted, hoặc vẫn báo running mà không ra tiếng) và gọi resume() không cứu được. Cách chữa:
    - cho âm thanh web trộn chung với nhạc của app khác (không giành loa, ít bị ngắt);
@@ -1236,77 +1235,80 @@ addEventListener('pageshow',e=>{if(e.persisted&&AU.c)AST=1});
 function ax(){if(MUTE)return null;if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return null;
  try{if(!AU.c||AU.c.state==='closed'){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;Object.assign(AU,mk(new C()));aWatch()}
   const st=AU.c.state;if(st!=='running'){if(st==='interrupted')AST=1;const r=AU.c.resume();r&&r.catch&&r.catch(()=>{})}return AU.c}catch(e){return null}}
-function out(g,pan,rv,n,d){const c=AU.c;let x=g;if(Array.isArray(pan))pan=(pan[0]+pan[1])/2;
- if(pan&&c.createStereoPanner&&!LITE()){const s=c.createStereoPanner();s.pan.value=Math.max(-.3,Math.min(.3,pan));g.connect(s);x=s}
+function out(g,pan,rv){const c=AU.c;let x=g;if(pan&&c.createStereoPanner&&!LITE()){const s=c.createStereoPanner();s.pan.value=Math.max(-.5,Math.min(.5,pan));g.connect(s);x=s}
  x.connect(AU.o);if(rv&&AU.rv){const s=c.createGain();s.gain.value=rv;x.connect(s);s.connect(AU.rv)}}
-const env=(g,n,v,a,d)=>{a=Math.max(a,.003);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(Math.max(v,.00011),n+a);g.gain.exponentialRampToValueAtTime(.0001,n+Math.max(d,a+.01))};
-function vo(f,{t=0,d=.25,v=.08,ty='sine',a=.005,f2=0,pan=0,rv=0,lp=0}={}){const c=ax();if(!c)return;v*=VK;LS=performance.now();const n=c.currentTime+.01+t,o=c.createOscillator(),g=c.createGain();g.gain.value=0;o.type=ty;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d*.7);env(g,n,v,a,d);let x=o;if(lp){const l=c.createBiquadFilter();l.type='lowpass';l.frequency.value=lp;o.connect(l);x=l}x.connect(g);out(g,pan,rv,n,d);o.start(n);o.stop(n+d+.05)}
-function nz({t=0,d=.05,v=.05,ty='bandpass',f=1200,q=1,f2=0,pan=0,rv=0}={}){const c=ax();if(!c)return;v*=VK;LS=performance.now();const n=c.currentTime+.01+t,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();g.gain.value=0;s.buffer=AU.z;fl.type=ty;fl.frequency.setValueAtTime(f,n);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,n+d);fl.Q.value=q;env(g,n,v,Math.min(.012,d/3),d);s.connect(fl);fl.connect(g);out(g,pan,rv,n,d);s.start(n,Math.random()*.4);s.stop(n+d+.05)}
-function fmv(f,{t=0,d=.8,v=.05,r=1,ix=.5,pan=0,rv=.2,a=.005}={}){const c=ax();if(!c)return;v*=VK;LS=performance.now();const n=c.currentTime+.01+t,cr=c.createOscillator(),md=c.createOscillator(),mg=c.createGain(),g=c.createGain();g.gain.value=0;mg.gain.value=0;cr.frequency.value=f;md.frequency.value=f*r;mg.gain.setValueAtTime(Math.max(1,f*ix),n);mg.gain.exponentialRampToValueAtTime(Math.max(1,f*ix*.04),n+d*.45);md.connect(mg);mg.connect(cr.frequency);env(g,n,v,a,d);cr.connect(g);out(g,pan,rv,n,d);cr.start(n);md.start(n);cr.stop(n+d+.05);md.stop(n+d+.05)}
+function env(c,T,a,d,v){const g=c.createGain(),G=g.gain,p=Math.max(v*VK,2e-4);G.setValueAtTime(1e-4,T);G.exponentialRampToValueAtTime(p,T+a);G.exponentialRampToValueAtTime(1e-4,T+a+d);return g}
+function os(o){const c=ax();if(!c)return;LS=performance.now();const T=c.currentTime+.012+(o.t||0),a=o.a||.004,d=o.d||.3,E=T+a+d,x=c.createOscillator();x.type=o.ty||'sine';x.frequency.setValueAtTime(o.f,T);
+ if(o.f2)x.frequency.exponentialRampToValueAtTime(o.f2,T+(o.gl||d*.6));const g=env(c,T,a,d,o.v||.1);x.connect(g);let n=g;
+ if(o.lp){const f=c.createBiquadFilter();f.type='lowpass';f.Q.value=o.q||.7;f.frequency.value=o.lp;g.connect(f);n=f}
+ if(o.vib&&!LITE()){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=o.vib;lg.gain.value=o.vd||25;l.connect(lg);lg.connect(x.detune);l.start(T);l.stop(E+.05)}
+ out(n,o.pan,o.rv);x.start(T);x.stop(E+.05)}
+function fmb(o){const c=ax();if(!c)return;LS=performance.now();const T=c.currentTime+.012+(o.t||0),a=o.a||.002,d=o.d||1,E=T+a+d,f=o.f,cr=c.createOscillator(),m=c.createOscillator(),mg=c.createGain();
+ cr.frequency.value=f;m.frequency.value=f*(o.r||3.5);mg.gain.setValueAtTime(f*(o.ix==null?2:o.ix),T);mg.gain.exponentialRampToValueAtTime(Math.max(1,f*.02),T+(o.ixd||.12));
+ m.connect(mg);mg.connect(cr.frequency);const g=env(c,T,a,d,o.v||.1);cr.connect(g);out(g,o.pan,o.rv==null?.2:o.rv);cr.start(T);m.start(T);cr.stop(E+.05);m.stop(E+.05)}
+function nz(o){const c=ax();if(!c||!AU.z)return;LS=performance.now();const T=c.currentTime+.012+(o.t||0),a=o.a||.003,d=o.d||.2,E=T+a+d,s=c.createBufferSource();s.buffer=AU.z;s.loop=true;
+ const f=c.createBiquadFilter();f.type=o.ty||'bandpass';f.Q.value=o.q||1;f.frequency.setValueAtTime(o.f||2000,T);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,T+a+d);
+ const g=env(c,T,a,d,o.v||.05);s.connect(f);f.connect(g);out(g,o.pan,o.rv);s.start(T,Math.random()*.5);s.stop(E+.05)}
 const rl=(k,ms)=>{const n=performance.now();if(n-(LT[k]||0)<ms)return 1;LT[k]=n;return 0};
-const m2f=m=>440*Math.pow(2,(m-69)/12);
-/* Bảng âm ngũ cung Đô trưởng (Đô Rê Mi Son La): nốt nào đi cùng nhau cũng hòa, nốt cao nhất khoảng Mi6 (1,3 kHz) */
-const PS=[60,62,64,67,69,72,74,76,79,81,84,86,88];
-/* Gỗ mềm kiểu marimba/kalimba: FM tỉ lệ 1 (bồi âm hài hòa, sáng lúc gõ rồi tròn lại) + quãng tám rất nhẹ */
-const pl=(m,{t=0,v=.05,d=.5,pan=0,rv=.12,br=.45}={})=>{const f=m2f(Math.min(m,91));fmv(f,{t,d,v,r:1,ix:br,pan,rv,a:.005});if(!LITE())vo(f*2,{t,d:d*.3,v:v*.1,a:.004,pan,rv:rv*.5})};
-/* Giọt nước: cao độ trượt lên rất nhanh, tròn và ngắn */
-const drp=(f,{t=0,v=.03,d=.09,pan=0,rv=0}={})=>vo(f*.62,{t,d,v,f2:f,a:.004,pan,rv});
-/* Tiếng chạm: hạt "tích" gỗ nhỏ (sine ~0,7–1 kHz tắt rất nhanh) + chút nhiễu ấm; không còn lách cách 3–5 kHz */
-const tok=(f=1100,{t=0,v=.02,d=.012,b=0,bv=.8,pan=0,q=1}={})=>{nz({t,d,v,f:Math.min(f,1600),q,pan});if(bv)vo(b||f*.72,{t,d:d*2.4,v:v*bv,a:.002,pan})};
-/* Làn gió: nhiễu lọc thấp quét nhẹ, không vượt 1,6 kHz */
-const swh=(f1,f2,{t=0,d=.2,v=.012,q=.6,pan=0,rv=0}={})=>nz({t,d,v,ty:'lowpass',f:Math.min(f1,1600),f2:Math.min(f2,1600),q,pan,rv});
-/* Đệm hợp âm: sóng tam giác lọc thấp + sine lệch nhẹ (ấm, dày), vào chậm */
-const pad=(ms,{t=0,v=.016,d=1.4,a=.06,rv=.3,st=.02}={})=>ms.forEach((m,i)=>{const f=m2f(m),p=(i/(ms.length-1||1)*2-1)*.18;vo(f,{t:t+i*st,d,v,a,ty:'triangle',lp:1800,pan:p,rv});if(!LITE())vo(f*1.0023,{t:t+i*st,d,v:v*.6,a:a*1.3,pan:-p,rv})});
-const sub=(f=65.4,{t=0,d=.6,v=.03,a=.08}={})=>vo(f,{t,d,v,a});
-/* Rải hợp âm bằng tiếng gỗ */
-const arp=(ms,{t=0,v=.03,step=.08,d=.6,rv=.18,br=.45}={})=>ms.forEach((m,i)=>pl(m,{t:t+i*step,v,d,pan:(i/(ms.length-1||1)-.5)*.3,rv,br}));
-/* Lấp lánh nhẹ: vài nốt gỗ cao vừa phải, rất nhỏ */
-const spark=(n=3,{t=0,T=.6,v=.012}={})=>{if(LITE())n=Math.ceil(n/2);for(let i=0;i<n;i++)pl([84,86,88,91][i%4],{t:t+Math.random()*T,v:v*(.7+Math.random()*.5),d:.35,pan:Math.random()*.4-.2,rv:.3,br:.3})};
+const m2f=m=>440*Math.pow(2,(m-69)/12),rnd=(a,b)=>a+Math.random()*(b-a),MAJ=[0,2,4,5,7,9,11],maj=(b,i)=>b+12*Math.floor(i/7)+MAJ[((i%7)+7)%7];
+/* Marimba: nốt gốc tròn + bồi âm gấp 4 (chất gỗ) + tiếng gõ dùi rất ngắn */
+const mar=(m,t,v,d,pan)=>{const f=m2f(m);d=d||.55;os({t,f,a:.002,d,v,pan,rv:.12});os({t,f:f*3.98,a:.001,d:d*.22,v:v*.2,pan,rv:.08});if(!LITE())os({t,f:f*9.1,a:.001,d:.035,v:v*.07,pan});nz({t,f:Math.min(f*2.5,9000),q:2,d:.012,v:v*.22,pan})};
+/* Bong bóng: cao độ trượt lên nhanh, tròn và ngắn */
+const bloop=(t,f,f2,v,d)=>os({t,f,f2,gl:(d||.08)*.7,a:.003,d:d||.08,v:v||.1});
+const clap=(t,v)=>{[0,.008,.018].forEach((o,i)=>nz({t:t+o,f:1500,q:.9,a:.001,d:i===2?.13:.01,v:(v||.1)*(i===2?1:.7),rv:.2,pan:rnd(-.2,.2)}))};
+const whis=(t,v)=>os({t,f:1150,f2:2100,gl:.22,a:.02,d:.32,v:v||.05,vib:7,vd:28,rv:.25});
 const KR=['1234567890','qwertyuiop','asdfghjkl','zxcvbnm'];
 const kpan=ch=>{ch=String(ch||'').normalize('NFD').charAt(0).toLowerCase();for(const r of KR){const i=r.indexOf(ch);if(i>=0)return(i/(r.length-1)-.5)*.7}return 0};
-const SNG={"ach":1.009,"bad":0.741,"badS":1.84,"cnt":2.455,"cp":1.244,"del":2.754,"drw":1.632,"end":1.053,"er":0.49,"flag":1.181,"foc":2.371,"go":0.803,"isl":1.266,"key":2.754,"link":1.175,"make":1.31,"nav":2.291,"off":0.938,"ok":0.885,"okS":2.139,"open":1.311,"pop":3.652,"pst":0.745,"ret":2.754,"rev":0.215,"seg":3.63,"snd":1.168,"spc":2.754,"start":1.318,"stk":0.928,"tap":1.604,"thm":1.523,"tick":2.03,"tog":2.331,"trash":1.245,"warn":1.549};
-const W=(n,f)=>(...a)=>{VK=SNG[n]||1;try{f(...a)}catch(e){}finally{VK=1}};
-/* Bộ âm thanh mới: ấm, tròn, nhỏ nhẹ cho thao tác thường xuyên; vui hơn (không to hơn) khi chúc mừng */
+/* Trả lời đúng: hai nốt hòa âm (quãng ba trong gam), mỗi câu đúng liên tiếp leo lên một bậc Đô–Rê–Mi–Fa–Son…; từ câu thứ 3 thành hợp âm ba nốt */
+const okB=n=>{const i=Math.min(Math.max(n,1)-1,10),r=maj(72,i),r3=maj(72,i+2),r5=maj(72,i+4);mar(r,0,.22,.5,-.15);mar(r3,.075,.24,.75,.15);fmb({t:.075,f:m2f(r3+12),r:4,ix:.8,ixd:.05,d:.5,v:.05,rv:.2});if(n>=3)mar(r5,.15,.2,.8,0)};
+/* Mốc chuỗi đúng: rải nốt đi lên + vỗ tay; mốc cao thêm huýt sáo, bong bóng và nốt đỉnh */
+const msB=lv=>{const big=lv>=4,top=lv>=7;(big?[72,76,79,84,88,91]:[72,76,79,84]).forEach((m,i)=>mar(m,i*.05,.17,.55,-.5+i*.2));clap(.3,.11);if(big){clap(.42,.1);whis(.32,.055)}for(let i=0,nb=top?9:big?6:3;i<nb;i++)bloop(.35+i*.05,rnd(600,900),rnd(1100,1500),.04,.06);if(top)mar(96,.62,.12,.9)};
+/* Cân độ to từng tiếng theo loa điện thoại (đo tự động): gõ phím nhỏ nhất, đúng/sai rõ, chúc mừng to nhất */
+const SNG={"tap":1.565,"go":0.737,"seg":2.161,"tick":1.408,"key":4.238,"spc":2.219,"del":3.359,"ret":0.429,"pst":0.345,"foc":2.263,"tog":1.499,"drw":2.152,"nav":0.853,"ok":0.476,"okS":0.593,"bad":0.673,"badS":3.633,"er":0.696,"warn":0.365,"trash":2.197,"flag":0.351,"cp":0.214,"make":0.77,"link":0.246,"open":0.259,"srch":1.581,"start":0.427,"rev":0.914,"cnt":1.189,"endH":0.621,"endM":0.487,"endL":0.49,"pop":1.273,"stk":0.5,"achL":0.524,"achH":0.765,"rank1":0.569,"rank3":0.535,"rankN":0.494,"thm":0.176,"snd":0.255,"off":1.151,"isl":0.376};
+const W=(n,f,t)=>(...a)=>{VK=SNG[t?n+t(...a):n]||1;try{f(...a)}catch(e){}finally{VK=1}};
 const SFX={
- tap:W('tap',()=>{const r=.97+Math.random()*.06;tok(1150*r,{v:.018})}),
- go:W('go',()=>{swh(500,1300,{d:.18,v:.01});pl(79,{t:.02,v:.026,d:.32,rv:.1,br:.35})}),
- seg:W('seg',()=>tok(1300,{v:.014,d:.01,bv:.6})),
- tick:W('tick',(p=.5)=>{if(rl('t',45))return;vo(520+p*480,{d:.022,v:.011,a:.003})}),
- key:W('key',ch=>{if(rl('k',32))return;const r=.94+Math.random()*.12;tok(1000*r,{v:.013,d:.01,bv:.9,pan:kpan(ch)*.35,q:.8})}),
- spc:W('spc',()=>{if(rl('k',32))return;tok(780,{v:.015,d:.016,bv:1,q:.7})}),
- del:W('del',()=>{if(rl('k',32))return;tok(900,{v:.011,d:.01,bv:.8,pan:.12})}),
- ret:W('ret',()=>{tok(900,{v:.013,d:.012,bv:.9,pan:.12});tok(720,{t:.035,v:.012,d:.014,bv:.9,pan:.12})}),
- pst:W('pst',()=>{swh(1400,500,{d:.13,v:.011});drp(784,{t:.06,v:.02})}),
- foc:W('foc',()=>vo(880,{d:.07,v:.006,f2:990,a:.006})),
- tog:W('tog',on=>{hp(6);tok(on?1250:950,{v:.012,d:.01});drp(on?740:520,{t:.004,v:.026,d:on?.09:.08})}),
- drw:W('drw',op=>{swh(op?450:900,op?900:450,{d:.14,v:.009});vo(op?622:523,{t:.02,d:.09,v:.012,f2:op?740:440,a:.006})}),
- nav:W('nav',dir=>{const d=dir<0?-1:1;swh(d<0?950:550,d<0?550:950,{d:.14,v:.009,pan:.1*d});pl(d<0?74:76,{t:.015,v:.016,d:.2,rv:.06,br:.3,pan:.08*d})}),
- ok:W('ok',(s=1)=>{hp(12);const i=Math.min(Math.max(s,1)-1,5),N=[72,74,76,79,81,84];pl(N[i],{v:.045,d:.55,rv:.16,br:.55});pl(PS[PS.indexOf(N[i])+2],{t:.075,v:.04,d:.7,rv:.2,br:.5})}),
- okS:W('okS',()=>pl(79,{v:.026,d:.32,rv:.1,br:.4})),
- bad:W('bad',()=>{hp(14);pl(69,{v:.042,d:.34,br:.5,rv:.08});pl(64,{t:.1,v:.04,d:.5,br:.45,rv:.1})}),
- badS:W('badS',()=>pl(64,{v:.028,d:.26,br:.45})),
- er:W('er',()=>{hp([12,40,12]);pl(67,{v:.03,d:.16,br:.3});pl(67,{t:.12,v:.03,d:.2,br:.3})}),
- warn:W('warn',()=>{pl(69,{v:.026,d:.22,br:.3});pl(69,{t:.13,v:.026,d:.28,br:.3})}),
- trash:W('trash',()=>{swh(1300,400,{d:.26,v:.014});vo(392,{t:.05,d:.14,v:.016,f2:262,lp:1200,a:.006})}),
- flag:W('flag',on=>{tok(on?1200:900,{v:.011,d:.01});if(on)pl(81,{t:.01,v:.028,d:.35,rv:.12,br:.4});else pl(74,{t:.01,v:.022,d:.22,br:.3})}),
- cp:W('cp',()=>{swh(600,1300,{d:.13,v:.01});pl(84,{t:.07,v:.03,d:.45,rv:.18,br:.45})}),
- make:W('make',()=>{sub(65.4,{v:.028,d:.7});pad([60,67,72,76],{v:.014,d:1.3,a:.07});arp([72,76,79,84],{t:.12,v:.03,step:.085,d:.8})}),
- link:W('link',()=>{pl(79,{v:.034,d:.4,rv:.12,br:.45});pl(84,{t:.09,v:.032,d:.6,rv:.2,br:.45})}),
- open:W('open',()=>{tok(1100,{v:.012});arp([72,76,79],{t:.03,v:.026,step:.075,d:.55})}),
- srch:W('srch',()=>vo(587,{d:.14,v:.009,f2:740,a:.01})),
- start:W('start',()=>{sub(65.4,{v:.026,d:.9,a:.12});swh(350,1200,{d:.45,v:.008,rv:.15});pad([60,64,67,72],{t:.05,v:.015,d:1.5,a:.09});pl(79,{t:.3,v:.03,d:.9,rv:.25,br:.45})}),
- rev:W('rev',()=>{swh(300,1100,{d:.6,v:.012,rv:.2});vo(392,{d:.7,v:.012,f2:523,a:.25,ty:'triangle',lp:1500,rv:.25})}),
- cnt:W('cnt',k=>{if(rl('c',85))return;vo(523+k*523,{d:.028,v:.007,a:.003})}),
- end:W('end',x=>{if(x>=8){sub(65.4,{v:.03,d:1.3,a:.08});pad([60,64,67,72,74],{v:.016,d:2,a:.08});arp([72,76,79,84,88],{t:.18,v:.034,step:.085,d:1});spark(3,{t:.75,T:.6,v:.012});pl(84,{t:1.15,v:.02,d:1.4,rv:.35,br:.3})}
-  else if(x>=5){sub(65.4,{v:.028,d:1.1,a:.08});pad([60,64,67,72],{v:.018,d:1.7,a:.08});arp([72,76,79,84],{t:.2,v:.037,step:.09,d:.9})}
-  else{pad([57,60,64],{v:.007,d:1.8,a:.1});pl(69,{t:.45,v:.014,d:.7,br:.3,rv:.25});pl(72,{t:.62,v:.014,d:1,br:.3,rv:.3})}}),
- pop:W('pop',()=>{drp(660,{v:.026,d:.1});if(LITE())return;for(let i=0;i<6;i++)nz({t:.06+i*.05+Math.random()*.03,d:.014,v:.006,f:1400+Math.random()*900,q:1.2,pan:Math.random()*.4-.2})}),
- stk:W('stk',lv=>{const i=Math.min(Math.max(lv,1),6);pl(PS[4+i],{v:.032,d:.35,rv:.12,br:.45});pl(PS[Math.min(6+i,PS.length-1)],{t:.07,v:.03,d:.5,rv:.16,br:.45})}),
- ach:W('ach',(lv=2)=>{const top=lv>=7;sub(65.4,{v:.026,d:1,a:.06});pad([60,64,67,72],{v:.015,d:1.6,a:.07});arp(top?[72,76,79,84,88]:[72,76,79,84],{t:.12,v:.03,step:.075,d:.75});if(top)spark(3,{t:.6,T:.5,v:.011})}),
- thm:W('thm',dk=>{if(dk){pl(79,{v:.024,d:.35,br:.35});pl(72,{t:.09,v:.024,d:.6,br:.3,rv:.2})}else{pl(72,{v:.024,d:.35,br:.35});pl(79,{t:.09,v:.024,d:.6,br:.35,rv:.2})}}),
- snd:W('snd',()=>{pl(76,{v:.03,d:.35,br:.4});pl(84,{t:.08,v:.028,d:.55,br:.4,rv:.18})}),
- off:W('off',()=>{pl(79,{v:.024,d:.25,br:.35});pl(72,{t:.08,v:.02,d:.35,br:.3})}),
- isl:W('isl',()=>{drp(700,{v:.02,d:.09});pl(84,{t:.035,v:.012,d:.28,br:.3,rv:.1})})
+ tap:W('tap',()=>{const r=rnd(.97,1.03);bloop(0,520*r,780*r,.1,.07)}),
+ go:W('go',()=>{bloop(0,600,1150,.07,.09);mar(84,.05,.05,.3)}),
+ seg:W('seg',()=>bloop(0,700,940,.08,.05)),
+ tick:W('tick',(p=.5)=>{if(rl('t',40))return;mar(72+Math.round(p*12),0,.06,.08)}),
+ key:W('key',ch=>{if(rl('k',30))return;const r=rnd(.94,1.06),p=kpan(ch)*.6;os({f:900*r,f2:1150*r,gl:.02,a:.002,d:.03,v:.05,pan:p});nz({f:2400*r,q:2,a:.001,d:.006,v:.03,pan:p})}),
+ spc:W('spc',()=>{if(rl('k',30))return;os({f:620,f2:780,gl:.02,a:.002,d:.04,v:.06});nz({f:1600,q:2,a:.001,d:.008,v:.03})}),
+ del:W('del',()=>{if(rl('k',30))return;os({f:1050,f2:760,gl:.025,a:.002,d:.035,v:.05,pan:.2})}),
+ ret:W('ret',()=>{bloop(0,700,1000,.07,.05);bloop(.05,900,1300,.06,.06)}),
+ pst:W('pst',()=>{bloop(0,500,1300,.08,.1);mar(84,.08,.06,.3)}),
+ foc:W('foc',()=>bloop(0,900,1150,.04,.05)),
+ tog:W('tog',on=>{hp(6);nz({f:2500,q:2,d:.008,v:.05});bloop(.01,on?700:900,on?1000:600,.07,.06)}),
+ drw:W('drw',op=>bloop(0,op?500:900,op?900:500,.06,.09)),
+ nav:W('nav',dir=>{const d=dir<0?-1:1;bloop(0,d>0?600:1000,d>0?1150:520,.07,.09);mar(d>0?84:79,.05,.04,.25)}),
+ ok:W('ok',(s=1)=>{hp(12);okB(s)}),
+ okS:W('okS',()=>mar(79,0,.16,.45)),
+ bad:W('bad',()=>{hp(14);os({f:700,f2:260,gl:.08,a:.002,d:.1,v:.16});os({ty:'square',f:m2f(70),a:.003,d:.14,v:.09,lp:2200});os({ty:'triangle',f:m2f(70),a:.003,d:.14,v:.12});os({t:.14,ty:'square',f:m2f(66),a:.003,d:.26,v:.1,lp:1800});os({t:.14,ty:'triangle',f:m2f(66),a:.003,d:.26,v:.13})}),
+ badS:W('badS',()=>{os({f:640,f2:280,gl:.07,a:.002,d:.08,v:.12});os({ty:'triangle',f:m2f(66),a:.003,d:.16,v:.11})}),
+ er:W('er',()=>{hp([12,40,12]);os({f:620,f2:260,gl:.09,a:.002,d:.11,v:.18});os({t:.12,f:560,f2:230,gl:.09,a:.002,d:.13,v:.16})}),
+ warn:W('warn',()=>{mar(69,0,.12,.3);mar(68,.13,.11,.35)}),
+ trash:W('trash',()=>{bloop(0,900,300,.08,.16);nz({t:.02,f:1200,f2:400,q:1,d:.16,v:.04})}),
+ flag:W('flag',on=>{bloop(0,on?600:1100,on?1100:600,.07,.08);mar(on?81:76,.06,.08,.35)}),
+ cp:W('cp',()=>{bloop(0,600,1200,.06,.07);mar(84,.05,.14,.4);mar(88,.12,.13,.55)}),
+ make:W('make',()=>msB(7)),
+ link:W('link',()=>{mar(72,0,.16,.4);mar(76,.07,.16,.4);mar(79,.14,.18,.6);bloop(.14,800,1400,.05,.07)}),
+ open:W('open',()=>{bloop(0,500,1100,.07,.1);mar(79,.06,.16,.45);mar(84,.14,.18,.6)}),
+ srch:W('srch',()=>bloop(0,600,820,.05,.12)),
+ start:W('start',()=>{mar(67,0,.15,.4);mar(72,.12,.17,.4);mar(76,.24,.19,.45);bloop(.36,500,1300,.08,.12);mar(84,.38,.2,.8);clap(.38,.08)}),
+ rev:W('rev',()=>{for(let i=0;i<9;i++)nz({t:i*.05-i*i*.0015,f:1500,q:.9,a:.001,d:.03,v:.03+i*.004});bloop(.36,400,1200,.07,.16)}),
+ cnt:W('cnt',k=>{if(rl('c',45))return;mar(72+Math.round(k*24),0,.06,.12)}),
+ end:W('end',x=>{if(x>=8){[72,76,79,84].forEach((m,i)=>mar(m,i*.1,.2,.5));[72,76,79,84,88].forEach(m=>mar(m,.45,.12,1.1));clap(.45,.12);clap(.6,.1);clap(.75,.12);whis(.5,.055);for(let i=0;i<8;i++)bloop(.55+i*.06,rnd(600,900),rnd(1100,1600),.04,.06)}
+  else if(x>=5){[72,76,79].forEach((m,i)=>mar(m,i*.1,.19,.5));[72,76,79,84].forEach(m=>mar(m,.33,.11,.9));clap(.33,.1)}
+  else{mar(67,0,.15,.4);mar(69,.16,.15,.4);mar(67,.32,.14,.45);mar(72,.6,.17,.9)}},x=>x>=8?'H':x>=5?'M':'L'),
+ pop:W('pop',()=>{for(let i=0;i<8;i++)bloop(i*.045,rnd(600,1000),rnd(1100,1700),.045,.06)}),
+ stk:W('stk',lv=>{const m=maj(79,Math.min(Math.max(lv,1),8));bloop(0,700,1300,.05,.07);mar(m,.04,.1,.35);if(lv>=2)clap(.06,.06)}),
+ ach:W('ach',(lv=2)=>msB(lv),lv=>lv>=4?'H':'L'),
+ rank:W('rank',k=>{if(k===1){[67,72,76,79].forEach((m,i)=>mar(m,i*.08,.19,.45));mar(84,.34,.22,1.1);[72,76,79].forEach(m=>mar(m,.34,.12,1.1));clap(.34,.12);clap(.5,.1);clap(.66,.12);whis(.36,.06);for(let i=0;i<10;i++)nz({t:.7+i*.03,f:1800,q:1,d:.02,v:.04})}
+  else if(k<=3){[72,76,79,84].forEach((m,i)=>mar(m,i*.08,.19,.55));clap(.3,.1);whis(.32,.045)}
+  else{mar(88,0,.16,.45);mar(91,.09,.17,.7)}},k=>k===1?'1':k<=3?'3':'N'),
+ thm:W('thm',dk=>{(dk?[79,76,72]:[72,76,79]).forEach((m,i)=>mar(m,i*.08,.14,i===2?.6:.35))}),
+ snd:W('snd',()=>{bloop(0,600,900,.06,.06);bloop(.07,800,1200,.07,.07);mar(84,.1,.12,.4)}),
+ off:W('off',()=>{bloop(0,900,600,.06,.07);bloop(.07,700,400,.05,.08)}),
+ isl:W('isl',()=>{bloop(0,800,1200,.05,.06);mar(88,.03,.06,.25)})
 };
 
 /* ---------- Dynamic Island & sao chép ---------- */
@@ -1723,7 +1725,7 @@ const Su=()=>{if(OPT.sw==null)OPT.sw=EX.q.filter(q=>q.y==='m').length>12?.25:.5;
 ${ty>1?`<div class="g set">${SRW('sp','lsc','r1','Chia theo phần','Làm lần lượt từng dạng: trắc nghiệm, đúng/sai, trả lời ngắn',OPT.p)}<div class="am${OPT.p?' on':''}" id="ap"><div><div class="tp"><div class="ty ppv" id="ppv">${ppv()}</div>${hs?`<div class="mu" style="margin:14px 2px 8px">Điểm mỗi câu trả lời ngắn</div><div class="pr">${[[.5,'0,5 đ · Toán'],[.25,'0,25 đ · Môn khác']].map(([v,l])=>`<button data-a="sw" data-j="${v}" class="${OPT.sw===v?'on':''}">${l}</button>`).join('')}</div>`:''}</div></div></div></div>`:''}
 <div class="g set">${SRW('sq','shf','r2','Đảo câu hỏi','Thứ tự câu thay đổi mỗi lần làm',OPT.q)}${SRW('sa','swp','r3','Đảo đáp án','Xáo vị trí A, B, C, D trong từng câu',OPT.a)}${SRW('sn','ff','r4','Tự động qua câu','Chuyển câu sau khi trả lời đúng',OPT.n)}
 <div class="am${OPT.n?' on':''}" id="am"><div><div class="tp"><div class="tt"><div><span class="mu">Chờ sau khi trả lời đúng</span><div class="rd"><b id="sv">${OPT.s.toLocaleString('vi-VN',{minimumFractionDigits:1})}</b><span>giây</span></div></div><div class="stp"><button data-a="sm" aria-label="Giảm 0,1 giây">−</button><button data-a="sp" aria-label="Tăng 0,1 giây">+</button></div></div><input type="range" id="ss" min="0.5" max="10" step="0.1" value="${OPT.s}" style="--v:${(OPT.s-.5)/9.5}" aria-label="Số giây chờ"><div class="pr">${[.5,1,2,3,5,10].map(v=>`<button data-a="pre" data-j="${v}" class="${OPT.s===v?'on':''}">${String(v).replace('.',',')}s</button>`).join('')}</div></div></div></div></div>
-${SBON?`<p class="sxpv">${I('info',14,2.2)}<span>${TRY?'Bản làm thử của giáo viên: không cần nhập tên, không ghi lên bảng thi đua. Muốn thi cùng học sinh thì mở đề bằng mã ở trang chủ.':FID?'Khi bắt đầu, lượt làm bài được ghi lại (thiết bị, trình duyệt, IP, thời gian) để giáo viên theo dõi.':'Khi bắt đầu, bạn cần nhập tên. Nộp bài xong, điểm tự ghi lên bảng thi đua; thiết bị, IP, thời gian được ghi lại để giáo viên theo dõi.'}</span></p>`:''}<button class="b p xl sxgo" data-a="start"><i class="gbs" aria-hidden="true"></i>${I('play',18)}<span>Bắt đầu làm bài</span></button>`};
+${SBON?`<p class="sxpv">${I('info',14,2.2)}<span>${TRY?'Bản làm thử của giáo viên: không cần nhập tên, không ghi lên bảng thi đua. Muốn thi cùng học sinh thì mở đề bằng mã ở trang chủ.':FID?'Khi bắt đầu, lượt làm bài được ghi lại (thiết bị, trình duyệt, IP, thời gian) để giáo viên theo dõi.':'Khi bắt đầu, bạn cần nhập tên. Nộp bài xong, điểm tự ghi lên bảng thi đua'}</span></p>`:''}<button class="b p xl sxgo" data-a="start"><i class="gbs" aria-hidden="true"></i>${I('play',18)}<span>Bắt đầu làm bài</span></button>`};
 
 /* ---------- Giao diện: làm bài ---------- */
 const HINT=q=>`<div class="hint">${q.y==='s'?'<kbd>Enter</kbd><span>kiểm tra, nhấn lần nữa để sang câu tiếp</span>':`${q.y==='m'?'<kbd>A</kbd><kbd>B</kbd><kbd>C</kbd><kbd>D</kbd><span>chọn đáp án</span>':''}<kbd>←</kbd><kbd>→</kbd><span>chuyển câu</span>`}</div>`;
@@ -1994,7 +1996,7 @@ function LBB(){if(FID)return'';if(!SBON)return LBC();
 /* Vẽ lại riêng bảng thi đua (khi vừa ghi xong / vừa tải xong), không vẽ lại cả trang */
 function lbIn(g,fresh){if(G!==g||V!=='result')return;const w=$('.lbin');if(!w)return;const t=document.createElement('template');t.innerHTML=LBB().trim();const n=t.content.firstElementChild;if(!n)return;
  n.classList.add('noan');w.replaceWith(n);if(!fresh||!g.lb)return;const b=n.querySelector('.lbrk');if(b&&!RM())b.classList.add('pop');
- const k=g.lb.rank;setTimeout(()=>{if(G!==g||V!=='result')return;if(k<=3){SFX.ach(k===1?7:5);hp([10,40,10])}else SFX.link()},Math.max(0,(g.rt||0)+1900-Date.now()))}
+ const k=g.lb.rank;setTimeout(()=>{if(G!==g||V!=='result')return;if(SFX.rank)SFX.rank(k);else if(k<=3)SFX.ach(k===1?7:5);else SFX.link();hp(k<=3?[10,40,10]:8)},Math.max(0,(g.rt||0)+2900-Date.now()))}
 /* Lúc mở trang kết quả: tải bảng ngay, trừ khi đang chờ ghi điểm (ghi xong mới tải để thấy mình trên bảng) */
 function lbBoot(){if(!SBON||FID||!G)return;if(lbOk()&&G.nm&&!G.lb&&G.lbs!=='er'&&G.it.some(done))return;lbLoad()}
 const lbPT=()=>{const k=G.pk;return!k||k.ld?'Đang tính thứ hạng dự kiến…':k.err?'Xếp theo điểm, bằng điểm thì ai nhanh hơn đứng trước.':k.total?`${k.total} người đã ghi danh đề này`:'Chưa ai ghi danh, bạn sẽ dẫn đầu!'};
@@ -2045,7 +2047,7 @@ function lbWin(P){const s=$('.sh');if(!s)return;const k=P.rank,top=k<=3;
  <b id="sht" class="shw2">${k===1?'Bạn đang dẫn đầu!':top?'Lọt top 3, quá đỉnh!':'Đã lên bảng thi đua!'}</b><span class="mu">${esc(P.name)} · hạng ${k} trên ${P.total} người</span>
  ${P.imp?'':`<p class="shp">Lần trước bạn làm tốt hơn (${fs10(P.score)} điểm · ${mmss(P.dur)}) nên bảng giữ kết quả đó.</p>`}
  <button class="b lbgo xl" data-a="lbv"><i class="gbs" aria-hidden="true"></i>${I('list',18,2.2)}<span>Xem bảng thi đua</span></button><button class="lnk ctr" data-a="lbx">Đóng</button></div>`;
- SFX.ach(k===1?8:top?6:3);hp([10,40,10]);if(top&&!RM()){confetti(k===1?150:100);const c=document.querySelectorAll('.cf');if(c.length)c[c.length-1].style.zIndex=55}}
+ if(SFX.rank)SFX.rank(k);else SFX.ach(k===1?8:top?6:3);hp([10,40,10]);if(top&&!RM()){confetti(k===1?150:100);const c=document.querySelectorAll('.cf');if(c.length)c[c.length-1].style.zIndex=55}}
 /* Trang bảng thi đua */
 let LBD=null,LBF='result';
 function lbLoad(f){if(!SBON)return;const id=xid();if(!f&&LBD&&LBD.id===id&&LBD.st!=='er'&&Date.now()-LBD.t<20000)return;
