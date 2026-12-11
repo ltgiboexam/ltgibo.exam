@@ -3,18 +3,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta property="og:title" content="ItgiBo.exam – Thi online bằng mã đề">
 <meta property="og:description" content="Thi online bằng mã đề — không cần database. Mã đề tự chứa, chấm điểm tức thì, đảo câu và đảo đáp án.">
-<meta property="og:image" content="https://itgiboexam.github.io/preview.jpg?v=2">
-<meta property="og:image:secure_url" content="https://itgiboexam.github.io/preview.jpg?v=2">
+<meta property="og:image" content="https://itgiboexam.github.io/Itgibo.exam/preview.jpg?v=3">
+<meta property="og:image:secure_url" content="https://itgiboexam.github.io/Itgibo.exam/preview.jpg?v=3">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="ItgiBo.exam – Thi online, click copy and paste.">
-<meta property="og:url" content="https://itgiboexam.github.io/">
+<meta property="og:url" content="https://itgiboexam.github.io/Itgibo.exam/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ItgiBo.exam – Thi online bằng mã đề">
 <meta name="twitter:description" content="Thi online bằng mã đề — không cần database.">
-<meta name="twitter:image" content="https://itgiboexam.github.io/preview.jpg?v=2">
+<meta name="twitter:image" content="https://itgiboexam.github.io/Itgibo.exam/preview.jpg?v=3">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#eef1fb">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233d7bff'/%3E%3Cstop offset='.55' stop-color='%238f5cff'/%3E%3Cstop offset='1' stop-color='%23ff5fa2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M9.5 16.5l4.2 4.2 8.8-9.4' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -1453,7 +1453,7 @@ async function encode(ex){
 function chk(o){
  if(!o||o.v!==1||!Array.isArray(o.q)||!o.q.length||o.q.length>2000)throw Error('x');
  o.q.forEach(q=>{if(!(q&&typeof q.s==='string'&&(q.y==='s'?Array.isArray(q.c)&&q.c.length>0&&q.c.length<=20&&q.c.every(x=>typeof x==='number'&&isFinite(x)):(q.y==='m'||q.y==='t')&&Array.isArray(q.o)&&q.o.length===4&&q.o.every(x=>typeof x==='string')&&(q.y==='m'?[0,1,2,3].includes(q.c):Array.isArray(q.c)&&q.c.length===4&&q.c.every(x=>x===0||x===1)))))throw Error('x')});
- return{v:1,t:String(o.t||'Bài thi').slice(0,200),d:String(o.d||'').slice(0,1000),q:o.q}}
+ return{v:1,t:String(o.t||'Đề thi').slice(0,200),d:String(o.d||'').slice(0,1000),q:o.q}}
 async function decode(c){
  c=c.replace(/\s+/g,'');
  if(!c)throw Error('Bạn chưa dán mã đề.');
@@ -1643,7 +1643,7 @@ const Hm=()=>{const d=ld(KD).slice().sort((x,y)=>(y.date||0)-(x.date||0)),nm=ld(
 </section>
 ${d.length?`<div class="hsec"><h3>Đề gần đây</h3><button class="lnk" data-a="done">Xem tất cả${d.length>sh.length?` (${d.length})`:''}</button></div>${MRG}<div class="hrc">${sh.map((x,i)=>`<button class="hri q${i%5}" data-a="rco" data-id="${x.id}">${x.best!=null?mr(x.best):`<i class="hrn">${I('play',18,2.2)}</i>`}<b>${esc(x.title)}</b><span>${x.n} câu · ${x.tries?`đã làm ${x.tries} lần`:'chưa làm xong'}</span></button>`).join('')}</div>`
  :`<div class="hsw"><div class="hst"><span><i>${I('copy',14,2.4)}</i>Copy mã</span><i class="har">${I('chevR',14,2.4)}</i><span><i>${I('paste',14,2.4)}</i>Dán vào</span><i class="har">${I('chevR',14,2.4)}</i><span><i>${I('trophy',14,2.4)}</i>Có điểm ngay</span></div></div>`}
-<div class="tch"><span>Chưa có đề?</span><button class="b sm2 tcb" data-a="create">${I('pen',15,2.2)}<span>Tạo đề</span></button>${nm?`<button class="b sm2 tcb" data-a="mine">${I('doc',15,2.2)}<span>Đề đã tạo · ${nm}</span></button>`:''}</div></div>`};
+<div class="tch"><span>Giáo viên?</span><button class="b sm2 tcb" data-a="create">${I('pen',15,2.2)}<span>Tạo đề</span></button>${nm?`<button class="b sm2 tcb" data-a="mine">${I('doc',15,2.2)}<span>Đề đã tạo · ${nm}</span></button>`:''}</div></div>`};
 /* Nhận diện mã ngay khi dán hoặc gõ: mã dài thì đọc thử và hiện tên đề, mã ngắn thì báo sẽ tìm, mã sai thì nhắc cách sửa */
 let JCT=0,JC={s:'',st:'',h:''};
 const jxt=(ic,t,d)=>`<div class="jxt"><div class="jxh"><i class="jxti">${ic}</i><div class="jxtt"><b>${t}</b> <small>${d}</small></div></div></div>`;
@@ -1798,7 +1798,7 @@ async function openAny(raw,btn){const s=String(raw||'').trim(),k=s.indexOf(PFX);
  btn=btn||$('[data-a=load]');if(btn){btn.disabled=true;btn.innerHTML='<i class="spn"></i><span>Đang tìm đề…</span>'}SFX.srch();
  try{let d=await igq(m[1]);if(!(d&&d.url)&&m[1]!==m[1].toLowerCase())d=await igq(m[1].toLowerCase());
   if(d&&d.url){let u=String(d.url),i=u.indexOf(PFX);if(i<0){try{u=decodeURIComponent(u);i=u.indexOf(PFX)}catch(_){}}
-   if(i>=0)return openCode(u.slice(i),1);const q=mpParse(u);if(q)return openMP(q,btn);ERR='Mã ngắn này không trỏ tới đề nào trên web.'}
+   if(i>=0)return openCode(u.slice(i),1);const q=mpParse(u);if(q)return openMP(q,btn);ERR='Mã ngắn này không trỏ tới đề thi nào trên web.'}
   else ERR=d&&d.errorcode===3?'Đang có quá nhiều lượt mở đề, hãy thử lại sau ít phút.':d&&d.errorcode===4?'Dịch vụ is.gd đang bận, hãy thử lại sau hoặc dùng mã dài.':`Không tìm thấy mã ngắn “${m[1]}”. Hãy kiểm tra lại chính tả.`}
  catch(e){ERR='Không kết nối được tới is.gd để mở mã ngắn. Hãy kiểm tra mạng, hoặc dùng mã dài.'}
  SFX.er();R()}
@@ -1830,7 +1830,7 @@ const Su=()=>{if(OPT.sw==null)OPT.sw=EX.q.filter(q=>q.y==='m').length>12?.25:.5;
 ${ty>1?`<div class="g set">${SRW('sp','lsc','r1','Chia theo phần','Làm lần lượt từng dạng: trắc nghiệm, đúng/sai, trả lời ngắn',OPT.p)}<div class="am${OPT.p?' on':''}" id="ap"><div><div class="tp"><div class="ty ppv" id="ppv">${ppv()}</div>${hs?`<div class="mu" style="margin:14px 2px 8px">Điểm mỗi câu trả lời ngắn</div><div class="pr">${[[.5,'0,5 đ · Toán'],[.25,'0,25 đ · Môn khác']].map(([v,l])=>`<button data-a="sw" data-j="${v}" class="${OPT.sw===v?'on':''}">${l}</button>`).join('')}</div>`:''}</div></div></div></div>`:''}
 <div class="g set">${SRW('sq','shf','r2','Đảo câu hỏi','Thứ tự câu thay đổi mỗi lần làm',OPT.q)}${SRW('sa','swp','r3','Đảo đáp án','Xáo vị trí A, B, C, D trong từng câu',OPT.a)}${SRW('sn','ff','r4','Tự động qua câu','Chuyển câu sau khi trả lời đúng',OPT.n)}
 <div class="am${OPT.n?' on':''}" id="am"><div><div class="tp"><div class="tt"><div><span class="mu">Chờ sau khi trả lời đúng</span><div class="rd"><b id="sv">${OPT.s.toLocaleString('vi-VN',{minimumFractionDigits:1})}</b><span>giây</span></div></div><div class="stp"><button data-a="sm" aria-label="Giảm 0,1 giây">−</button><button data-a="sp" aria-label="Tăng 0,1 giây">+</button></div></div><input type="range" id="ss" min="0.5" max="10" step="0.1" value="${OPT.s}" style="--v:${(OPT.s-.5)/9.5}" aria-label="Số giây chờ"><div class="pr">${[.5,1,2,3,5,10].map(v=>`<button data-a="pre" data-j="${v}" class="${OPT.s===v?'on':''}">${String(v).replace('.',',')}s</button>`).join('')}</div></div></div></div></div>
-${SBON?`<p class="sxpv">${I('info',14,2.2)}<span>${TRY?'Bản làm thử của giáo viên: không cần nhập tên, không ghi lên bảng thi đua. Muốn thi cùng học sinh thì mở đề bằng mã ở trang chủ.':FID?'Khi bắt đầu, lượt làm bài được ghi lại (thiết bị, trình duyệt, IP, thời gian) để giáo viên theo dõi.':'Khi bắt đầu, bạn cần nhập tên. Nộp bài xong, điểm tự ghi lên bảng thi đua để theo dõi.'}</span></p>`:''}<button class="b p xl sxgo" data-a="start"><i class="gbs" aria-hidden="true"></i>${I('play',18)}<span>Bắt đầu làm bài</span></button>`};
+${SBON?`<p class="sxpv">${I('info',14,2.2)}<span>${TRY?'Bản làm thử của giáo viên: không cần nhập tên, không ghi lên bảng thi đua. Muốn thi cùng học sinh thì mở đề bằng mã ở trang chủ.':FID?'Khi bắt đầu, lượt làm bài được ghi lại (thiết bị, trình duyệt, IP, thời gian) để giáo viên theo dõi.':'Khi bắt đầu, bạn cần nhập tên. Nộp bài xong, điểm tự ghi lên bảng thi đua; thiết bị, IP, thời gian được ghi lại để giáo viên theo dõi.'}</span></p>`:''}<button class="b p xl sxgo" data-a="start"><i class="gbs" aria-hidden="true"></i>${I('play',18)}<span>Bắt đầu làm bài</span></button>`};
 
 /* ---------- Giao diện: làm bài ---------- */
 const HINT=q=>`<div class="hint">${q.y==='s'?'<kbd>Enter</kbd><span>kiểm tra, nhấn lần nữa để sang câu tiếp</span>':`${q.y==='m'?'<kbd>A</kbd><kbd>B</kbd><kbd>C</kbd><kbd>D</kbd><span>chọn đáp án</span>':''}<kbd>←</kbd><kbd>→</kbd><span>chuyển câu</span>`}</div>`;
@@ -2132,10 +2132,10 @@ function lbAuto(){const g=G;if(!lbOk()||!g.nm||g.lb||g.lbs||!g.it.some(done))ret
   .then(sid=>sbRpc('submit_score',{p:{exam_id:id,exam_title:t,name:g.nm,score:sc,duration_sec:du,correct:ok,total:n,device_id:devId(),session_id:sid}}))
   .then(r=>{if(!r||!r.rank)throw new Error('bad');lbAdd(id,r.id);g.lb={id:r.id,rank:r.rank,total:r.total,name:r.name||g.nm,imp:r.improved!==false,score:+r.score,dur:r.duration_sec};g.lbs='ok';g.hl=1;LBD=null;lbIn(g,1);lbLoad(1)},
    e=>{g.lbs='er';g.lbm=e&&e.sv?e.message:'';lbIn(g);lbLoad()})}
-/* Bắt buộc nhập tên trước khi vào bài (điền sẵn tên lần trước, máy dùng chung vẫn kiểm tra lại được) */
+/* Bắt buộc nhập tên trước khi vào thi (điền sẵn tên lần trước, máy dùng chung vẫn kiểm tra lại được) */
 function nmAsk(){const nk=NMQ||nkGet(),c=nlen(nick(nk));
- shOpen(`<div class="shc"><div class="shh"><i class="lbi">${I('trophy',22,2.1)}</i><div class="sht"><b id="sht">Nhập tên để vào bài</b><span>${esc(EX.t)}</span></div><button class="shx" data-a="lbx" aria-label="Đóng">${I('x',17,2.4)}</button></div>
- <label class="shl" for="lbn">Tạo biệt danh cho bạn</label><div class="shi"><input id="lbn" type="text" maxlength="80" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Nickname" value="${esc(nk)}" aria-describedby="lbe"><span class="shn" id="lbc" aria-hidden="true">${c}/24</span></div>
+ shOpen(`<div class="shc"><div class="shh"><i class="lbi">${I('trophy',22,2.1)}</i><div class="sht"><b id="sht">Nhập tên để vào thi</b><span>${esc(EX.t)}</span></div><button class="shx" data-a="lbx" aria-label="Đóng">${I('x',17,2.4)}</button></div>
+ <label class="shl" for="lbn">Tên bạn là gì?</label><div class="shi"><input id="lbn" type="text" maxlength="80" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Nickname, ví dụ: Tèo_2k8 ⚡" value="${esc(nk)}" aria-describedby="lbe"><span class="shn" id="lbc" aria-hidden="true">${c}/24</span></div>
  <p class="shp" id="lbe" aria-live="polite" data-h="Nộp bài xong, điểm và thời gian tự ghi lên bảng thi đua của đề này với tên trên.">Nộp bài xong, điểm và thời gian tự ghi lên bảng thi đua của đề này với tên trên.</p>
  <button class="b lbgo go2 xl" data-a="nmgo" id="lbsb"${c?'':' disabled'}><i class="gbs" aria-hidden="true"></i>${I('play',18)}<span>Bắt đầu làm bài</span></button></div>`,!nk)}
 function nmGo(){const e=$('#lbn'),b=$('#lbsb');if(!e||!b||b.disabled)return;const nm=nick(e.value),c=nlen(nm);
@@ -2150,7 +2150,7 @@ function shClose(q){const w=$('.shw');if(!w)return;w.classList.remove('on');w.cl
 function lbOpen(){if(!lbOk())return;const n=G.it.length,ok=G.it.filter(t=>done(t)&&good(t)).length,nk=nkGet();
  shOpen(`<div class="shc"><div class="shh"><i class="lbi">${I('trophy',22,2.1)}</i><div class="sht"><b id="sht">Đăng lên bảng thi đua</b><span>${esc(EX.t)}</span></div><button class="shx" data-a="lbx" aria-label="Đóng">${I('x',17,2.4)}</button></div>
  <div class="lbs shs"><span><b>${fs10(lbS())}</b>điểm</span><span><b>${mmss(lbD())}</b>thời gian</span><span><b>${ok}/${n}</b>câu đúng</span></div>
- <label class="shl" for="lbn">Tên bạn là gì?</label><div class="shi"><input id="lbn" type="text" maxlength="80" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Nickname" value="${esc(nk)}" aria-describedby="lbe"><span class="shn" id="lbc" aria-hidden="true">${nlen(nick(nk))}/24</span></div>
+ <label class="shl" for="lbn">Tên bạn là gì?</label><div class="shi"><input id="lbn" type="text" maxlength="80" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Nickname, ví dụ: Tèo_2k8 ⚡" value="${esc(nk)}" aria-describedby="lbe"><span class="shn" id="lbc" aria-hidden="true">${nlen(nick(nk))}/24</span></div>
  <p class="shp" id="lbe" aria-live="polite" data-h="Đặt kiểu nickname game: chữ, số, ký tự đặc biệt hay emoji đều được.">Đặt kiểu nickname game: chữ, số, ký tự đặc biệt hay emoji đều được.</p>
  <button class="b lbgo xl" data-a="lbsub" id="lbsb"${nlen(nick(nk))?'':' disabled'}><i class="gbs" aria-hidden="true"></i>${I('trophy',18,2.2)}<span>Đăng thành tích</span></button><button class="lnk ctr" data-a="lbx">Để sau</button></div>`,!nk)}
 function lbCnt(){const e=$('#lbn'),c=$('#lbc'),b=$('#lbsb'),p=$('#lbe');if(!e)return;const n=nlen(nick(e.value)),bad=n>24;
