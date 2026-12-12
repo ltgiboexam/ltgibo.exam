@@ -1789,7 +1789,7 @@ const row=(a,ic,c,t,n)=>`<button class="li" data-a="${a}"><i class="lic ${c}">${
 /* Trang chủ: gần như ai vào cũng để giải đề, nên thanh nhập mã (kính lỏng, viền ánh sáng aurora) là trung tâm; tạo đề là một dòng nhỏ cho giáo viên */
 const Hm=()=>{const d=ld(KD).slice().sort((x,y)=>(y.date||0)-(x.date||0)),nm=ld().length,sh=d.slice(0,6);
  return`<div class="hm"><section class="jx${ERR?' err':''}" data-st="">
- <h1 class="hl hl2">Thi online,<br><em>klick copy and paste.</em></h1>
+ <h1 class="hl hl2">Thi online,<br><em>click copy and paste.</em></h1>
  <p class="hsb">Dán mã đề là vào thi, chấm điểm tức thì.</p>
  <div class="spx"><i class="spg" aria-hidden="true"></i><div class="spw"><i class="spr" aria-hidden="true" style="animation-delay:-${(performance.now()/1000%7).toFixed(2)}s"></i><div class="sp"><i class="spi">${I('link',20,2.2)}</i><input id="jc" class="jxi" type="text" enterkeyhint="go" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Mã đề hoặc mã ngắn" placeholder="Dán mã đề vào đây" value="${esc(DRAFT.j)}"><button class="b ps" data-a="paste">${I('paste',16,2.2)}<span>Dán</span></button></div></div></div>
  <div class="jxs" id="jxs" aria-live="polite"></div>
