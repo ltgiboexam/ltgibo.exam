@@ -2319,7 +2319,7 @@ function lbAuto(){const g=G;if(!lbOk()||!g.nm||g.lb||g.lbs||!g.it.some(done))ret
 /* Bắt buộc nhập tên trước khi vào thi (điền sẵn tên lần trước, máy dùng chung vẫn kiểm tra lại được) */
 function nmAsk(){const nk=NMQ||nkGet(),c=nlen(nick(nk));
  shOpen(`<div class="shc"><div class="shh"><i class="lbi">${I('trophy',22,2.1)}</i><div class="sht"><b id="sht">Nhập tên để vào thi</b><span>${esc(EX.t)}</span></div><button class="shx" data-a="lbx" aria-label="Đóng">${I('x',17,2.4)}</button></div>
- <label class="shl" for="lbn">Tên bạn là gì?</label><div class="shi"><input id="lbn" type="text" maxlength="80" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Nickname" value="${esc(nk)}" aria-describedby="lbe"><span class="shn" id="lbc" aria-hidden="true">${c}/24</span></div>
+ <label class="shl" for="lbn">Tạo biệt danh cho bạn</label><div class="shi"><input id="lbn" type="text" maxlength="80" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Nickname" value="${esc(nk)}" aria-describedby="lbe"><span class="shn" id="lbc" aria-hidden="true">${c}/24</span></div>
  <p class="shp" id="lbe" aria-live="polite" data-h="Nộp bài xong, điểm và thời gian tự ghi lên bảng thi đua của đề này với tên trên.">Nộp bài xong, điểm và thời gian tự ghi lên bảng thi đua của đề này với tên trên.</p>
  <button class="b lbgo go2 xl" data-a="nmgo" id="lbsb"${c?'':' disabled'}><i class="gbs" aria-hidden="true"></i>${I('play',18)}<span>Bắt đầu làm bài</span></button></div>`,!nk)}
 function nmGo(){const e=$('#lbn'),b=$('#lbsb');if(!e||!b||b.disabled)return;const nm=nick(e.value),c=nlen(nm);
