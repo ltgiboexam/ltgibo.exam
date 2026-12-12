@@ -2252,10 +2252,10 @@ function logS(){const g=G,att=ATT||(FID?'Ôn câu đánh dấu':g.it.length===EX
    gửi thêm khi chuyển app / tắt trang / thoát ra ngoài, và lần cuối lúc nộp bài (khoá điểm). Lỗi mạng thì bỏ qua, lần sau gửi bù */
 let LPT=0,LPMS=10000;
 function lpSend(fin,ka){const g=G;if(!SBON||TRY||!g||!g.sid||!g.it||g.lpd)return;clearTimeout(LPT);LPT=0;
- const an=g.it.filter(done).length,ok=g.it.filter(t=>done(t)&&good(t)).length,sc=lbS(),sd=chg(g.sd0,sndNow()),th=chg(g.th0,thNow()),
-  sig=[an,ok,sc,sd,th].join('|');if(!fin&&sig===g.lps)return;g.lps=sig;g.lpt=Date.now();if(fin)g.lpd=1;
+ const an=g.it.filter(done).length,ok=g.it.filter(t=>done(t)&&good(t)).length,bs=g.bs||0,sc=lbS(),sd=chg(g.sd0,sndNow()),th=chg(g.th0,thNow()),
+  sig=[an,ok,bs,sc,sd,th].join('|');if(!fin&&sig===g.lps)return;g.lps=sig;g.lpt=Date.now();if(fin)g.lpd=1;
  const du=Math.min(86400,Math.max(0,Math.round(((fin&&g.t1||Date.now())-g.t0)/1000)));
- g.sid.then(sid=>sid&&sbRpc('log_progress',{p:{session_id:sid,device_id:devId(),answered:an,correct:ok,score:sc,duration_sec:du,done:!!fin,sound:sd,theme:th}},8000,ka)).catch(()=>{g.lps=''})}
+ g.sid.then(sid=>sid&&sbRpc('log_progress',{p:{session_id:sid,device_id:devId(),answered:an,correct:ok,best_streak:bs,score:sc,duration_sec:du,done:!!fin,sound:sd,theme:th}},8000,ka)).catch(()=>{g.lps=''})}
 function lpTick(){const g=G;if(!SBON||TRY||!g||!g.sid||g.lpd||LPT)return;LPT=setTimeout(()=>{LPT=0;if(G===g)lpSend(0)},Math.max(600,LPMS-(Date.now()-(g.lpt||0))))}
 const lpOut=()=>{if(G&&(V==='play'||V==='parts'))lpSend(0,1)};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')lpOut()});addEventListener('pagehide',lpOut);
