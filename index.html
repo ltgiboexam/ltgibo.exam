@@ -1256,12 +1256,156 @@ html.lite .shw.sbt .sh{background:var(--pz4)}
 html.lite .tls.cur .tla::after,html.lite .tla.now i{animation:none}
 html.lite .tlc::after,html.lite .psb::after,html.lite .psr::after{display:none}
 @media(prefers-reduced-motion:reduce){.tls.cur .tla::after,.tla.now i,.tlw.nud .tla svg,.psb.hey .psc svg{animation:none}.shw.sbt .sh,.shw.sbt.off .sh{transition:opacity .2s}}
+/* Công thức Toán, Lí, Hóa (KaTeX) */
+#app .katex{font-size:1.1em;letter-spacing:normal;text-indent:0}
+.mxw{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin}
+.mxw>.katex-display{margin:.45em 0;padding:2px 1px}
+.mx{font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif;font-weight:400;letter-spacing:0}
+.mx.mxd{display:block;margin:.45em 0;text-align:center;overflow-wrap:anywhere}
+.k7{color:#0b877e}
+:root[data-theme=dark] .k7{color:#4fd8c9}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .k7{color:#4fd8c9}}
+.d.x{background:#14b3a6}
+.er.wr{color:#a35400;background:color-mix(in srgb,#ff9f0a 13%,transparent)}
+:root[data-theme=dark] .er.wr{color:#ffb340}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .er.wr{color:#ffb340}}
+.mxg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:9px 12px;align-items:center;margin:10px 0 2px}
+.mxg code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+.mxg>span{min-width:0;overflow-x:auto;color:var(--tx);font-size:15px}
+.mxc{white-space:normal}
+@media(max-width:560px){.mxg{grid-template-columns:minmax(0,1fr);gap:4px}.mxg>span{margin:0 0 8px 6px}}
+/* Phương trình dài trên điện thoại hẹp: cuộn ngang trong khung chữ thay vì tràn ra ngoài thẻ */
+.stem:has(.katex),.opt>span:has(.katex),.stx>span:has(.katex),.pqs:has(.katex),.pq .mu:has(.katex),.fq .mu:has(.katex),.rw2 .mu:has(.katex){overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 </style></head><body>
 <div class="au" aria-hidden="true"><i></i><i></i><i></i></div><div class="grain"></div><div id="app"></div><div id="t" role="status" aria-live="polite"></div><div id="sk" role="status" aria-live="polite"></div>
 <script>
 const $=s=>document.querySelector(s),PFX='EXAM1.',KEY='sx:exams',KD='sx:done',L='ABCD';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fm=s=>esc(s).replace(/\n/g,'<br>');
+/* ---------- Công thức Toán, Lí, Hóa ----------
+   Trong câu hỏi và đáp án: $…$ công thức trong dòng, $$…$$ công thức lớn hoặc bảng (đứng riêng, căn giữa),
+   \(…\) và \[…\] cũng được; hóa học viết \ce{…} không cần dấu $. Vẽ bằng KaTeX + mhchem, chỉ tải khi đề có công thức.
+   Chưa tải xong hoặc không tải được thì hiện bản chữ thường dễ đọc (x², √x, H₂O…). Muốn hiện dấu $ thật thì viết \$. */
+const RXQ=/\$|\\[([]|\\(?:ce|pu)\{/;
+const mxBr=(s,k)=>{let d=0;for(let j=k;j<s.length;j++){const c=s[j];if(c==='\n')return-1;if(c==='\\'){j++;continue}if(c==='{')d++;else if(c==='}'&&!--d)return j}return-1};
+/* Tách chuỗi thành phần chữ và phần công thức; r là nguyên văn (ghép lại đúng chuỗi gốc), v là nội dung công thức, d = công thức đứng riêng.
+   Công thức không vắt qua dòng. $ mở phải liền chữ phía sau, $ đóng phải liền chữ phía trước và không có chữ số ngay sau
+   (nên "giá $5 và $10" vẫn là chữ thường). */
+function mxSplit(s){const o=[],n=s.length;let i=0,t=0;
+ const put=(a,b,d,v)=>{if(t<a)o.push({m:0,r:s.slice(t,a)});o.push({m:1,d,v,r:s.slice(a,b)});t=i=b};
+ while(i<n){const c=s[i];
+  if(c==='\\'){const d=s[i+1];
+   if(d==='('||d==='['){const j=s.indexOf(d==='('?'\\)':'\\]',i+2),nl=s.indexOf('\n',i+2);if(j>i+2&&(nl<0||j<nl)){put(i,j+2,d==='['?1:0,s.slice(i+2,j));continue}}
+   else if(/^\\(?:ce|pu)\{/.test(s.slice(i,i+4))){const j=mxBr(s,i+3);if(j>0){put(i,j+1,0,s.slice(i,j+1));continue}}
+   i+=2;continue}
+  if(c==='$'){const nl=s.indexOf('\n',i),e=nl<0?n:nl;
+   if(s[i+1]==='$'){const j=s.indexOf('$$',i+2);if(j>i+2&&j<e&&s.slice(i+2,j).trim()){put(i,j+2,1,s.slice(i+2,j));continue}i+=2;continue}
+   if(i+1<e&&!/\s/.test(s[i+1])){let j=i+1;while((j=s.indexOf('$',j))>=0&&j<e){if(s[j-1]!=='\\'&&!/\s/.test(s[j-1])&&!/\d/.test(s[j+1]||''))break;j++}
+    if(j>i+1&&j<e){put(i,j+1,0,s.slice(i+1,j));continue}}}
+  i++}
+ if(t<n)o.push({m:0,r:s.slice(t)});return o}
+/* Che phần công thức (giữ nguyên độ dài, giữ dấu xuống dòng) để bộ đọc đề không nhầm "A. ", "*", "Đáp án:" nằm trong công thức */
+const mxMask=s=>RXQ.test(s)?mxSplit(s).map(k=>k.m?k.r.replace(/[^\n]/g,'\uE000'):k.r).join(''):s;
+/* Bản chữ thường của công thức: dùng khi chưa tải được KaTeX */
+const SUP={0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹','+':'⁺','-':'⁻','−':'⁻','=':'⁼','(':'⁽',')':'⁾',n:'ⁿ',i:'ⁱ',o:'ᵒ','∘':'°','°':'°',"'":'′',' ':''},
+ SUB={0:'₀',1:'₁',2:'₂',3:'₃',4:'₄',5:'₅',6:'₆',7:'₇',8:'₈',9:'₉','+':'₊','-':'₋','−':'₋','=':'₌','(':'₍',')':'₎',a:'ₐ',e:'ₑ',o:'ₒ',x:'ₓ',h:'ₕ',k:'ₖ',l:'ₗ',m:'ₘ',n:'ₙ',p:'ₚ',s:'ₛ',t:'ₜ',i:'ᵢ',j:'ⱼ',r:'ᵣ',u:'ᵤ',v:'ᵥ',' ':''};
+const TXS={alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',varepsilon:'ε',zeta:'ζ',eta:'η',theta:'θ',vartheta:'ϑ',iota:'ι',kappa:'κ',lambda:'λ',mu:'μ',nu:'ν',xi:'ξ',pi:'π',varpi:'ϖ',rho:'ρ',sigma:'σ',tau:'τ',upsilon:'υ',phi:'φ',varphi:'φ',chi:'χ',psi:'ψ',omega:'ω',
+ Gamma:'Γ',Delta:'Δ',Theta:'Θ',Lambda:'Λ',Xi:'Ξ',Pi:'Π',Sigma:'Σ',Phi:'Φ',Psi:'Ψ',Omega:'Ω',
+ le:'≤',leq:'≤',leqslant:'≤',ge:'≥',geq:'≥',geqslant:'≥',ne:'≠',neq:'≠',approx:'≈',equiv:'≡',sim:'∼',simeq:'≃',propto:'∝',ll:'≪',gg:'≫',
+ pm:'±',mp:'∓',times:'×',div:'÷',cdot:'·',ast:'∗',star:'⋆',circ:'∘',bullet:'•',degree:'°',infty:'∞',partial:'∂',nabla:'∇',
+ to:'→',rightarrow:'→',Rightarrow:'⇒',implies:'⇒',leftarrow:'←',gets:'←',Leftarrow:'⇐',leftrightarrow:'↔',Leftrightarrow:'⇔',iff:'⇔',rightleftharpoons:'⇌',leftrightharpoons:'⇋',longrightarrow:'⟶',Longrightarrow:'⟹',longleftarrow:'⟵',uparrow:'↑',downarrow:'↓',nearrow:'↗',searrow:'↘',nwarrow:'↖',swarrow:'↙',mapsto:'↦',
+ in:'∈',notin:'∉',ni:'∋',subset:'⊂',subseteq:'⊆',supset:'⊃',supseteq:'⊇',cup:'∪',cap:'∩',setminus:'∖',emptyset:'∅',varnothing:'∅',forall:'∀',exists:'∃',neg:'¬',land:'∧',wedge:'∧',lor:'∨',vee:'∨',
+ perp:'⊥',parallel:'∥',angle:'∠',triangle:'△',square:'□',sum:'∑',prod:'∏',int:'∫',iint:'∬',iiint:'∭',oint:'∮',cdots:'⋯',ldots:'…',dots:'…',vdots:'⋮',ddots:'⋱',prime:'′',hbar:'ħ',ell:'ℓ',Re:'ℜ',Im:'ℑ',aleph:'ℵ',
+ sin:'sin',cos:'cos',tan:'tan',cot:'cot',sec:'sec',csc:'csc',arcsin:'arcsin',arccos:'arccos',arctan:'arctan',sinh:'sinh',cosh:'cosh',tanh:'tanh',log:'log',lg:'lg',ln:'ln',exp:'exp',lim:'lim',max:'max',min:'min',sup:'sup',inf:'inf',det:'det',gcd:'gcd',deg:'deg',
+ quad:' ',qquad:'  ',enspace:' ',thinspace:' ',left:'',right:'',big:'',Big:'',bigg:'',Bigg:'',bigl:'',bigr:'',Bigl:'',Bigr:'',displaystyle:'',textstyle:'',limits:'',nolimits:'',hline:'',cline:'',
+ lbrace:'{',rbrace:'}',langle:'⟨',rangle:'⟩',lvert:'|',rvert:'|',vert:'|',Vert:'‖',mid:'|',colon:':',backslash:'\\',dagger:'†',checkmark:'✓',frown:'⌒'};
+function texPlain(s){s=String(s);let i=0,o='';
+ const arg=()=>{while(s[i]===' ')i++;if(s[i]==='{'){const j=mxBr(s,i),r=j<0?s.slice(i+1):s.slice(i+1,j);i=j<0?s.length:j+1;return r}
+  if(s[i]==='\\'){const m=s.slice(i).match(/^\\([A-Za-z]+|.)/);i+=m?m[0].length:1;return m?m[0]:''}return s[i++]||''};
+ const opt=()=>{if(s[i]!=='[')return'';const j=s.indexOf(']',i);if(j<0)return'';const r=s.slice(i+1,j);i=j+1;return r};
+ const grp=x=>[...x].length>1?'('+x+')':x;
+ const sc=(x,M,c)=>{x=texPlain(x).trim();const a=[...x];return a.length&&a.every(h=>M[h]!=null)?a.map(h=>M[h]).join(''):c+grp(x)};
+ while(i<s.length){const ch=s[i];
+  if(ch==='\\'){const m=s.slice(i).match(/^\\([A-Za-z]+|.)/);if(!m){i++;continue}i+=m[0].length;const c=m[1];
+   if(/^[dt]?frac$|^cfrac$/.test(c)){const a=texPlain(arg()),b=texPlain(arg()),f=grp(a)+'/'+grp(b);o+=/^[A-Za-z0-9\\(]/.test(s.slice(i))?'('+f+')':f}
+   else if(c==='sqrt'){const n=opt(),a=texPlain(arg());o+=(n?sc(n,SUP,''):'')+'√'+grp(a)}
+   else if(c==='ce')o+=cePlain(arg());
+   else if(c==='pu')o+=texPlain(arg().replace(/(\d)e([+-]?\d+)/g,'$1·10^{$2}'));
+   else if(c==='mathbb')o+=[...texPlain(arg())].map(x=>({N:'ℕ',Z:'ℤ',Q:'ℚ',R:'ℝ',C:'ℂ'})[x]||x).join('');
+   else if(c==='vec'||c==='overrightarrow')o+=texPlain(arg())+'\u20d7';
+   else if(c==='overline'||c==='bar')o+=[...texPlain(arg())].map(x=>x+'\u0305').join('');
+   else if(c==='widehat')o+='∠'+texPlain(arg());
+   else if(c==='hat')o+=texPlain(arg())+'\u0302';
+   else if(c==='dot')o+=texPlain(arg())+'\u0307';
+   else if(c==='overgroup'||c==='overparen'||c==='wideparen')o+='⌒'+texPlain(arg());
+   else if(/^x(?:right|left)arrow$/.test(c)){const u=texPlain(opt()),a=texPlain(arg());o+=(c[1]==='l'?' ← ':' → ')+(a||u?'('+[a,u].filter(Boolean).join('; ')+') ':'')}
+   else if(c==='overset'||c==='stackrel'){const a=texPlain(arg()),b=texPlain(arg());o+=a==='⌒'?'⌒'+b:b+(a?'('+a+')':'')}
+   else if(c==='underset'){arg();o+=texPlain(arg())}
+   else if(c==='begin'){const e=arg();if(/^(?:array|tabular)$/.test(e))arg();o+=' '}
+   else if(c==='end'){arg();o+=' '}
+   else if(c==='\\')o+='; ';
+   else if(/^(?:text|mbox|textrm|textbf|textit|textup|textnormal|mathrm|mathbf|mathit|mathsf|mathtt|mathcal|mathscr|mathfrak|boldsymbol|bm|operatorname)$/.test(c))o+=texPlain(arg());
+   else if(TXS[c]!=null){o+=TXS[c];if((c==='left'||c==='right'||/^[Bb]igg?[lr]?$/.test(c))&&s[i]==='.')i++}
+   else if(/^(?:color|hspace|vspace|hphantom|vphantom|phantom|mspace|label|tag)$/.test(c)){arg();if(c[0]==='h'||c==='mspace')o+=' '}
+   else if(c==='textcolor'){arg();o+=texPlain(arg())}
+   else if(/^(?:boxed|underline|cancel|bcancel|xcancel|overbrace|underbrace|mathring)$/.test(c))o+=texPlain(arg());
+   else if(c==='not')o+=texPlain(arg())+'\u0338';
+   else if(c.length===1)o+=/[,;: ]/.test(c)?' ':c==='!'?'':c;
+   else o+=c}
+  else if(ch==='^'||ch==='_'){i++;o+=sc(arg(),ch==='^'?SUP:SUB,ch)}
+  else if(ch==='{'||ch==='}')i++;
+  else if(ch==='&'){i++;o+='  '}
+  else if(ch==='~'){i++;o+=' '}
+  else{o+=ch;i++}}
+ return o.replace(/ {2,}/g,' ')}
+function cePlain(x){x=String(x)
+  .replace(/(<<=>|<=>>|<=>|<-->|<->|->|<-)(?:\[([^\]]*)\])?(?:\[([^\]]*)\])?/g,(m,r,a,b)=>' '+({'<=>':'⇌','<<=>':'⇌','<=>>':'⇌','<-->':'⇌','<->':'↔','->':'→','<-':'←'})[r]+' '+(a||b?'('+[a,b].filter(Boolean).join('; ')+') ':'')).replace(/(^|\s)\^(?=\s|$)/g,'$1↑').replace(/(^|\s)v(?=\s|$)/g,'$1↓')
+  .replace(/([A-Za-z)\]])(\d+)/g,(m,a,d)=>a+[...d].map(c=>SUB[c]).join(''))
+  .replace(/\^\{?(\d*[+\-−])\}?/g,(m,c)=>[...c].map(z=>SUP[z]).join(''))
+  .replace(/([A-Za-z)\]₀-₉])([+-])(?=\s|$|\))/g,(m,a,c)=>a+SUP[c])
+  .replace(/([A-Za-z₀-₉)])\.(?=\d)/g,'$1·').replace(/(\S)\*(?=\d)/g,'$1·').replace(/([A-Za-z\d₀-₉])#(?=[A-Za-z])/g,'$1≡');
+ return texPlain(x).replace(/\s+/g,' ').trim()}
+
+/* Phương trình hóa học dài trong dòng chữ: tách ở dấu + và mũi tên cấp ngoài cùng để điện thoại hẹp tự xuống dòng */
+const CEA=/^(?:->|<-|<=>|<->|<-->|<<=>|<=>>)(?:\[.*\])?$|^\+$/;
+function ceParts(x){const w=[];let d=0,c='';for(const h of x){if(h==='{'||h==='[')d++;else if((h==='}'||h===']')&&d>0)d--;if(/\s/.test(h)&&!d){if(c)w.push(c);c=''}else c+=h}if(c)w.push(c);
+ const P=[];let sp=[];for(const y of w){if(CEA.test(y)){if(sp.length)P.push(sp.join(' '));sp=[];P.push(y)}else sp.push(y)}if(sp.length)P.push(sp.join(' '));return P}
+/* Lỗi KaTeX thường gặp → lời nhắc tiếng Việt */
+const mxVi=m=>{let x;if(x=m.match(/Undefined control sequence: (\\[A-Za-z]+)/))return`lệnh ${x[1]} không có, có thể gõ sai tên lệnh`;
+ if(x=m.match(/No such environment: ([A-Za-z*]+)/))return`môi trường ${x[1]} không được hỗ trợ`;
+ if(/Double superscript/.test(m))return'hai số mũ liền nhau, hãy nhóm bằng {…}';if(/Double subscript/.test(m))return'hai chỉ số dưới liền nhau, hãy nhóm bằng {…}';
+ if(/\\right|\\left/.test(m))return'\\left và \\right chưa đi thành cặp';
+ if(/Expected '\}'|end of input|Unexpected end/.test(m))return'thiếu dấu } hoặc thiếu phần phía sau lệnh';
+ if(/Extra \}|Unexpected '\}'|Mismatch/.test(m))return'thừa dấu }';
+ return m.replace(/ at position \d+:[\s\S]*$/,'').replace(/ at end of input:[\s\S]*$/,'').slice(0,80)};
+/* KaTeX 0.19.1 + mhchem: thử lần lượt các CDN; mã kiểm tra (integrity) bảo đảm tệp không bị sửa trên đường truyền */
+const KTV='0.19.1',KTB=[`https://cdn.jsdelivr.net/npm/katex@${KTV}/dist/`,`https://unpkg.com/katex@${KTV}/dist/`,`https://fastly.jsdelivr.net/npm/katex@${KTV}/dist/`],
+ KTF={css:['katex-swap.min.css','sha384-/YlNbK67U4WeyjZpwGJd2C4H3Lm8gq0m47PFlrmuKj9TDQzW6HbfSbWI6gpHx2ol'],js:['katex.min.js','sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE'],mh:['contrib/mhchem.min.js','sha384-fB8BH//9nBzROkMUsu/Dr35jWHIbnKesUo9rW0hfEgw8mZGnkAyBAjKX9F98OVuo']};
+let MXS=0,MXP=null,MXT=0;const MXC=new Map(),MXE=new Map();
+const mxTag=(css,u,ig)=>new Promise((ok,no)=>{const e=document.createElement(css?'link':'script');let t=0;const end=f=>{clearTimeout(t);e.onload=e.onerror=null;f()};
+ if(css){e.rel='stylesheet';e.href=u}else{e.async=true;e.src=u}e.integrity=ig;e.crossOrigin='anonymous';e.referrerPolicy='no-referrer';
+ e.onload=()=>end(ok);e.onerror=()=>end(()=>{e.remove();no(Error(u))});t=setTimeout(()=>end(()=>{e.remove();no(Error('timeout'))}),12000);document.head.appendChild(e)});
+async function mxGet(k){for(const b of KTB){try{return await mxTag(k==='css',b+KTF[k][0],KTF[k][1])}catch(e){}}throw Error('katex')}
+const mxOk=()=>{try{return!!(window.katex&&katex.renderToString('\\ce{H2O}'))}catch(e){return false}};
+function mxLoad(){if(MXS===1||MXS===2||(MXS===3&&Date.now()-MXT<30000))return MXP;MXS=1;
+ MXP=Promise.all([mxGet('css'),(window.katex?Promise.resolve():mxGet('js')).then(()=>mxOk()?0:mxGet('mh'))]).then(()=>{if(!mxOk())throw Error('mhchem');MXS=2;MXC.clear();MXE.clear();mxDone();return 1}).catch(()=>{MXS=3;MXT=Date.now();return 0});return MXP}
+/* Tải xong: vẽ lại chỗ đang hiện bản chữ thường. Trang tạo đề chỉ vẽ lại phần xem trước để không mất chỗ đang gõ */
+function mxDone(){if(V==='create'){pv();const z=$('.dzb');if(z)z.innerHTML=SYN();return}if(document.querySelector('.mx'))R()}
+const KO=d=>({displayMode:!!d,throwOnError:true,strict:false,trust:false,output:'htmlAndMathml',maxSize:40,maxExpand:500});
+/* Số thập phân kiểu Việt Nam trong công thức: 9,8 → 9{,}8 để KaTeX không chèn khoảng trắng sau dấu phẩy */
+const mxPre=v=>/^\\(?:ce|pu)\{/.test(v)?v:v.replace(/(\d),(?=\d)/g,'$1{,}');
+const mxPl=k=>`<span class="mx${k.d?' mxd':''}">${esc(texPlain(k.v).trim())}</span>`;
+function mxR(k){const key=(k.d?'$$':'$')+k.v,c=MXC.get(key);if(c!=null)return c;
+ if(MXS!==2){mxLoad();return mxPl(k)}
+ let h;try{const P=!k.d&&k.v.length>30&&/^\\ce\{/.test(k.v)?ceParts(k.v.slice(4,-1)):null;
+  h=P&&P.length>2?`<span class="mxc">${P.map(x=>katex.renderToString('\\ce{'+x+'}',KO(0))).join(' ')}</span>`:katex.renderToString(mxPre(k.v),KO(k.d));if(k.d)h=`<span class="mxw">${h}</span>`}catch(e){h=mxPl(k)}
+ MXC.set(key,h);return h}
+/* Lỗi cú pháp của một công thức ('' nếu đúng); chỉ kiểm tra được khi đã tải KaTeX */
+function mxErr(k){if(MXS!==2)return'';const key=(k.d?'$$':'$')+k.v;if(MXE.has(key))return MXE.get(key);let m='';
+ try{katex.renderToString(mxPre(k.v),KO(k.d))}catch(e){m=mxVi(String(e&&e.message||'lỗi').replace(/^KaTeX parse error:\s*/,''))}MXE.set(key,m);return m}
+const exMx=ex=>!!ex&&ex.q.some(q=>RXQ.test(q.s)||(q.o||[]).some(o=>RXQ.test(o)));
+/* Nội dung câu hỏi, đáp án: chữ thường được thoát HTML như cũ, công thức vẽ bằng KaTeX */
+const fm=s=>{s=String(s);if(!RXQ.test(s))return esc(s).replace(/\n/g,'<br>');
+ return mxSplit(s).map(k=>k.m?mxR(k):esc(k.r.replace(/\\\$/g,'$')).replace(/\n/g,'<br>')).join('')};
 const SAMPLE=`Question 1: When we went back to the bookstore, the bookseller _ the book we wanted.
 A. sold
 *B. had sold
@@ -1272,8 +1416,18 @@ Question 2 [TF]: Đọc thông tin sau:<br />Trong quá trình quang hợp, cây
 *B. Quang hợp tạo ra oxygen.
 C. Quang hợp chỉ xảy ra vào ban đêm.
 *D. Lá cây là cơ quan chủ yếu thực hiện quang hợp.
-Question 3 [SA]: Tìm nghiệm của phương trình 2x + 7 = 2.
-Đáp án: -2,5`;
+Question 3 [SA]: Tìm nghiệm của phương trình $2x + 7 = 2$.
+Đáp án: -2,5
+Question 4 [MC]: Một vật có khối lượng $m = 2\\ \\text{kg}$ chuyển động với tốc độ $v = 3\\ \\text{m/s}$. Động năng $W_{\\text{đ}} = \\frac{1}{2}mv^2$ của vật bằng
+A. $3\\ \\text{J}$
+*B. $9\\ \\text{J}$
+C. $6\\ \\text{J}$
+D. $18\\ \\text{J}$
+Question 5 [TF]: Cho phản ứng tổng hợp ammonia: \\ce{N2(g) + 3H2(g) <=>[xt, t^\\circ] 2NH3(g)} $\\Delta_r H^\\circ_{298} = -92\\ \\text{kJ}$.
+*A. Phản ứng thuận tỏa nhiệt.
+B. Khi tăng nhiệt độ, cân bằng chuyển dịch theo chiều thuận.
+*C. Khi tăng áp suất, cân bằng chuyển dịch theo chiều thuận.
+D. Chất xúc tác làm tăng hiệu suất tạo thành \\ce{NH3}.`;
 let V='home',EX=null,G=null,CODE='',ERR='',DEL='',OPT={q:0,a:0,n:1,s:.5,p:1},DRAFT={t:'',d:'',s:'',j:''},pt,tt,DIR='',VTN=0,VB=0,NOVT=0;
 const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -1472,13 +1626,13 @@ const BR=/<br\s*\/?>/gi,cl=s=>s.trim().replace(BR,'\n').replace(/ *\n */g,'\n').
 const OP=b=>{const M=[...b.matchAll(/(^|\s)(\*?)([A-D])\.\s/g)],P=[];let lim=M.length;
  for(const c of 'DCBA'){let k=-1;for(let j=lim-1;j>=0;j--)if(M[j][3]===c){k=j;break}if(k<0)break;P.unshift(M[k]);lim=k}return P};
 function parse(src){
- const qs=[],errs=[],t=src.normalize('NFC').replace(/\r/g,''),hs=[...t.matchAll(/(?:^|\n)[ \t]*(?:Question|Câu)\s*\d+\s*(\[(?:TF|MC|SA)\])?\s*[:.]/gi)];
+ const qs=[],errs=[],t=src.normalize('NFC').replace(/\r/g,''),mt=mxMask(t),hs=[...mt.matchAll(/(?:^|\n)[ \t]*(?:Question|Câu)\s*\d+\s*(\[(?:TF|MC|SA)\])?\s*[:.]/gi)];
  if(!hs.length)return{qs,errs:t.trim()?['Không tìm thấy câu hỏi. Mỗi câu phải bắt đầu bằng “Question 1:”.']:[]};
  hs.forEach((h,i)=>{
-  const n=i+1,b=t.slice(h.index+h[0].length,hs[i+1]?hs[i+1].index:undefined).replace(/\n+/g,' '),tag=(h[1]||'').slice(1,3).toLowerCase(),P=OP(b),am=[...b.matchAll(ANS)].pop();
+  const n=i+1,a0=h.index+h[0].length,a1=hs[i+1]?hs[i+1].index:undefined,b=t.slice(a0,a1).replace(/\n+/g,' '),bm=mt.slice(a0,a1).replace(/\n+/g,' '),tag=(h[1]||'').slice(1,3).toLowerCase(),P=OP(bm),am=[...bm.matchAll(ANS)].pop();
   if(tag==='sa'||(!tag&&am&&P.length<4)){
    if(!am)return errs.push(`Câu ${n}: câu trả lời ngắn cần dòng “Đáp án: …” ở cuối câu.`);
-   const s=cl(b.slice(0,am.index)),w=b.slice(am.index+am[0].length).split(/[;|]/).map(x=>x.trim()).filter(Boolean),c=w.map(x=>{const v=num(x);return v!=null?v:num(x.replace(/\.$/,''))}),z=w.find((_,j)=>c[j]==null);
+   const s=cl(b.slice(0,am.index)),w=b.slice(am.index+am[0].length).split(/[;|]/).map(x=>x.replace(/\$/g,'').replace(/\{,\}/g,',').trim()).filter(Boolean),c=w.map(x=>{const v=num(x);return v!=null?v:num(x.replace(/\.$/,''))}),z=w.find((_,j)=>c[j]==null);
    if(!s)errs.push(`Câu ${n}: chưa có nội dung câu hỏi.`);
    if(!w.length)return errs.push(`Câu ${n}: chưa ghi số sau “Đáp án:”.`);
    if(z!=null)return errs.push(`Câu ${n}: “${z}” không phải số thực hợp lệ (ví dụ đúng: 12; -3,5; 0.25).`);
@@ -1495,12 +1649,13 @@ function parse(src){
 
 /* ---------- Tô màu cú pháp trong ô soạn đề ---------- */
 const hbr=s=>s.replace(/&lt;br\s*\/?&gt;/gi,'<span class="k6">$&</span>');
-function hlx(src){return esc(src).split('\n').map(l=>{let m;
- if(m=l.match(/^(\s*)((?:Question|Câu)\s*\d+\s*(?:\[(?:TF|MC|SA)\])?\s*[:.])(.*)$/i))return m[1]+`<span class="k1">${m[2]}</span>`+hbr(m[3]);
- if(m=l.match(/^(\s*)(\*[A-D]\.)(.*)$/))return m[1]+`<span class="k2">${m[2]}</span><span class="k5">${hbr(m[3])}</span>`;
- if(m=l.match(/^(\s*)([A-D]\.)(.*)$/))return m[1]+`<span class="k3">${m[2]}</span>`+hbr(m[3]);
- if(m=l.match(/^(\s*)((?:Đáp án|Đáp số|Dap an|Answer)\s*[:：])(.*)$/i))return m[1]+`<span class="k4">${m[2]}</span><span class="k5">${hbr(m[3])}</span>`;
- return hbr(l)}).join('\n')+'\n'}
+const hx=s=>RXQ.test(s)?mxSplit(s).map(k=>k.m?`<span class="k7">${esc(k.r)}</span>`:hbr(esc(k.r))).join(''):hbr(esc(s));
+function hlx(src){return String(src).split('\n').map(l=>{let m;
+ if(m=l.match(/^(\s*)((?:Question|Câu)\s*\d+\s*(?:\[(?:TF|MC|SA)\])?\s*[:.])(.*)$/i))return esc(m[1])+`<span class="k1">${esc(m[2])}</span>`+hx(m[3]);
+ if(m=l.match(/^(\s*)(\*[A-D]\.)(.*)$/))return esc(m[1])+`<span class="k2">${esc(m[2])}</span><span class="k5">${hx(m[3])}</span>`;
+ if(m=l.match(/^(\s*)([A-D]\.)(.*)$/))return esc(m[1])+`<span class="k3">${esc(m[2])}</span>`+hx(m[3]);
+ if(m=l.match(/^(\s*)((?:Đáp án|Đáp số|Dap an|Answer)\s*[:：])(.*)$/i))return esc(m[1])+`<span class="k4">${esc(m[2])}</span><span class="k5">${hx(m[3])}</span>`;
+ return hx(l)}).join('\n')+'\n'}
 
 /* ---------- Làm bài ---------- */
 const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -1671,7 +1826,7 @@ function jcLive(now){clearTimeout(JCT);const s=String(DRAFT.j||'').trim();
   jcSet(s,'bad',jxt(I('warn',19,2.3),'Chưa nhận ra mã này',`Dán nguyên văn mã thầy cô gửi (bắt đầu bằng ${esc(PFX)}) hoặc gõ đúng mã ngắn`),now)},now?0:220)}
 
 /* ---------- Giao diện: tạo đề ---------- */
-const AIP=`Bạn là trợ lý chuyển đề thi sang định dạng text cho website thi online của tôi. Tôi gửi kèm một đề thi (file Word, PDF, ảnh chụp hoặc văn bản) đã có đáp án. Hãy đọc toàn bộ đề, ghép đúng đáp án vào từng câu, rồi viết lại theo ĐÚNG cú pháp dưới đây để tôi dán thẳng vào web. Web đọc đề bằng máy nên chỉ cần sai một ký tự là báo lỗi; hãy tuân thủ tuyệt đối.
+const AIP=`Bạn là trợ lý chuyển đề thi sang định dạng text cho website thi online của tôi. Tôi gửi kèm một đề thi (file Word, PDF, ảnh chụp hoặc văn bản) đã có đáp án. Hãy đọc toàn bộ đề, ghép đúng đáp án vào từng câu, rồi viết lại theo ĐÚNG cú pháp dưới đây để tôi dán thẳng vào web. Web đọc đề bằng máy nên chỉ cần sai một ký tự là báo lỗi; hãy tuân thủ tuyệt đối. Web hiển thị được công thức Toán, Vật lí, Hóa học viết bằng LaTeX, vì vậy phải chép đủ mọi công thức và ký hiệu của đề gốc, không được bỏ, rút gọn hay thay bằng lời.
 
 === 1. CÚ PHÁP ===
 Mỗi câu bắt đầu ở một dòng mới bằng "Question <số> [<loại>]:". Đánh số liên tục 1, 2, 3… cho toàn bộ đề, kể cả khi đề gốc chia nhiều phần. LUÔN ghi thẻ loại cho mọi câu:
@@ -1680,60 +1835,89 @@ Mỗi câu bắt đầu ở một dòng mới bằng "Question <số> [<loại>]
 - [SA] = trả lời ngắn, đáp án là một số.
 
 Mẫu chuẩn:
-Question 1 [MC]: Thủ đô của Việt Nam là thành phố nào?
+Question 1 [MC]: Một vật có khối lượng $m = 2\\ \\text{kg}$ chuyển động với tốc độ $v = 3\\ \\text{m/s}$. Động năng $W_{\\text{đ}} = \\frac{1}{2}mv^2$ của vật bằng
+A. $3\\ \\text{J}$
+*B. $9\\ \\text{J}$
+C. $6\\ \\text{J}$
+D. $18\\ \\text{J}$
+Question 2 [TF]: Cho phản ứng tổng hợp ammonia: \\ce{N2(g) + 3H2(g) <=>[xt, t^\\circ] 2NH3(g)} $\\Delta_r H^\\circ_{298} = -92\\ \\text{kJ}$.
+*A. Phản ứng thuận tỏa nhiệt.
+B. Khi tăng nhiệt độ, cân bằng chuyển dịch theo chiều thuận.
+*C. Khi tăng áp suất, cân bằng chuyển dịch theo chiều thuận.
+D. Chất xúc tác làm tăng hiệu suất tạo thành \\ce{NH3}.
+Question 3 [SA]: Tìm nghiệm của phương trình $2x + 7 = 2$.
+Đáp án: -2,5
+Question 4 [MC]: Thủ đô của Việt Nam là thành phố nào?
 A. Thành phố Hồ Chí Minh
 *B. Hà Nội
 C. Đà Nẵng
 D. Huế
-Question 2 [TF]: Đọc thông tin sau:<br />Ở áp suất 1 atm, nước sôi ở 100 °C.
-*A. Ở áp suất 1 atm, nước sôi ở 100 °C.
-B. Nhiệt độ sôi của nước không phụ thuộc áp suất.
-*C. Khi sôi, nước chuyển từ thể lỏng sang thể khí.
-D. Nước đá tan ở −10 °C.
-Question 3 [SA]: Tìm nghiệm của phương trình 2x + 7 = 2.
-Đáp án: -2,5
 
 === 2. QUY TẮC ===
 1. Mỗi lựa chọn hoặc nhận định nằm trên một dòng riêng, bắt đầu đúng bằng "A. ", "B. ", "C. ", "D. " (chữ in hoa, dấu chấm, một dấu cách), theo thứ tự A → D. Đổi các kiểu khác như A) a. a) (A) về dạng này. Với câu đúng/sai, đổi a) b) c) d) thành A. B. C. D.
 2. Dấu * chỉ đặt sát ngay trước chữ cái của lựa chọn đúng (ví dụ *B.), không dùng dấu * ở bất kỳ chỗ nào khác.
 3. [MC]: đúng 1 dấu *. [TF]: đặt dấu * trước MỌI nhận định đúng, không đặt trước nhận định sai (từ 0 đến 4 dấu * đều hợp lệ).
-4. [SA]: dòng cuối của câu là "Đáp án: " rồi đến số. Chỉ ghi số: được phép âm; phần thập phân dùng dấu phẩy hoặc dấu chấm (-2,5 hoặc 0.25). Không ghi đơn vị, không ghi %, không dùng dấu chấm hay phẩy để ngăn cách hàng nghìn (viết 12000, không viết 12.000), không ghi phân số hay dạng 1,5.10^3 mà phải đổi ra số thập phân đúng như đáp án. Nếu đáp án chấp nhận nhiều giá trị, ngăn bằng dấu chấm phẩy: "Đáp án: 0,33; 0,34".
-5. Không xuống dòng thật bên trong một câu. Muốn xuống dòng trong câu hỏi hoặc lựa chọn (đoạn văn, bảng, nhiều ý), dùng <br /> ngay trên cùng dòng.
-6. Bên trong nội dung câu hỏi và lựa chọn, tránh để một chữ cái A, B, C hoặc D đứng riêng rồi đến dấu chấm và dấu cách (ví dụ "điểm A. Tính…"), vì web sẽ hiểu nhầm là lựa chọn mới. Gặp trường hợp này thì đổi dấu chấm thành dấu phẩy hoặc viết lại cho tự nhiên.
+4. [SA]: dòng cuối của câu là "Đáp án: " rồi đến số. Chỉ ghi số thuần, không đặt trong $…$, không dùng LaTeX: được phép âm; phần thập phân dùng dấu phẩy hoặc dấu chấm (-2,5 hoặc 0.25). Không ghi đơn vị, không ghi %, không dùng dấu chấm hay phẩy để ngăn cách hàng nghìn (viết 12000, không viết 12.000), không ghi phân số hay dạng 1,5.10^3 mà phải đổi ra số thập phân đúng như đáp án. Nếu đáp án chấp nhận nhiều giá trị, ngăn bằng dấu chấm phẩy: "Đáp án: 0,33; 0,34".
+5. Không xuống dòng thật bên trong một câu. Muốn xuống dòng trong câu hỏi hoặc lựa chọn (đoạn văn, nhiều ý), dùng <br /> ngay trên cùng dòng.
+6. Trong lời văn của câu hỏi và lựa chọn, tránh để một chữ cái A, B, C hoặc D đứng riêng rồi đến dấu chấm và dấu cách (ví dụ "điểm A. Tính…"), vì web sẽ hiểu nhầm là lựa chọn mới. Gặp trường hợp này thì đổi dấu chấm thành dấu phẩy hoặc viết lại cho tự nhiên. Chữ nằm bên trong công thức $…$ hay \\ce{…} thì không bị ảnh hưởng.
 7. Xóa mọi thứ không phải câu hỏi: tên trường, "PHẦN I/II/III", lời hướng dẫn, thang điểm, số trang, "HẾT", bảng đáp án cuối đề (sau khi đã dùng để đánh dấu). Chữ nằm giữa hai câu sẽ bị dính vào câu phía trên.
-8. Giữ nguyên nội dung câu hỏi và lựa chọn như đề gốc, đúng chính tả và dấu tiếng Việt, giữ nguyên ngôn ngữ gốc (đề tiếng Anh vẫn để tiếng Anh). Không tự sửa đề, không thêm lời giải. Bỏ số câu gốc ("Câu 1.", "Question 1.") vì đã có tiêu đề mới.
-9. Công thức viết dạng chữ thuần, dùng ký hiệu Unicode khi có thể: x², x³, √, π, ≤, ≥, ≠, ±, ×, ÷, →, ∞, °, α, β, Δ. Số mũ phức tạp viết x^(n+1); phân số viết a/b hoặc (a+b)/(c−d); hóa học viết H₂O, CO₂. Không dùng LaTeX.
-10. Web không hiển thị hình ảnh. Nếu câu có hình, đồ thị hoặc bảng biến thiên mà vẫn làm được khi mô tả bằng chữ, hãy mô tả ngắn trong ngoặc vuông, ví dụ [Hình: tam giác ABC vuông tại A, AB = 3, AC = 4]. Nếu không mô tả được, vẫn viết câu đó và ghi rõ trong phần Ghi chú.
+8. Giữ nguyên nội dung câu hỏi và lựa chọn như đề gốc, đúng chính tả và dấu tiếng Việt, giữ nguyên ngôn ngữ gốc (đề tiếng Anh vẫn để tiếng Anh). Không tự sửa đề, không thêm lời giải, không bỏ bớt công thức hay ký hiệu nào. Bỏ số câu gốc ("Câu 1.", "Question 1.") vì đã có tiêu đề mới.
+9. Công thức và ký hiệu Toán, Vật lí, Hóa học: viết theo mục 3 bên dưới.
+10. Web không hiển thị hình ảnh. Nếu câu có hình vẽ, đồ thị, sơ đồ mà vẫn làm được khi mô tả bằng chữ, hãy mô tả ngắn trong ngoặc vuông, ví dụ [Hình: tam giác ABC vuông tại A, AB = 3, AC = 4]. Bảng số liệu và bảng biến thiên thì viết lại thành bảng LaTeX (mục 3). Nếu không mô tả được, vẫn viết câu đó và ghi rõ trong phần Ghi chú.
 11. Đoạn văn dùng chung cho nhiều câu (đọc hiểu, điền từ vào đoạn văn): chép lại nguyên đoạn văn ở đầu MỖI câu liên quan (dùng <br /> để xuống dòng), để câu nào cũng làm được độc lập.
 12. Tuyệt đối không đoán đáp án. Lấy đáp án từ bảng đáp án, lời giải đi kèm hoặc đáp án được tô màu, in đậm, gạch chân, khoanh tròn trong đề. Câu nào không tìm thấy đáp án: với [MC] thì không đặt dấu * nào; với [SA] thì ghi "Đáp án: ?"; với [TF] thì không đặt dấu * nào. Sau đó liệt kê các câu này trong phần Ghi chú.
 13. Câu trắc nghiệm không đủ đúng 4 lựa chọn, câu đúng/sai không đủ đúng 4 nhận định, hoặc câu tự luận: web chưa hỗ trợ, hãy bỏ qua và nêu trong Ghi chú.
 
-=== 3. TỰ KIỂM TRA TRƯỚC KHI TRẢ LỜI ===
+=== 3. CÔNG THỨC TOÁN, VẬT LÍ, HÓA HỌC ===
+1. Mọi công thức, biểu thức và ký hiệu khoa học (phân số, căn, lũy thừa, chỉ số dưới, vectơ, góc, tích phân, giới hạn, logarit, hệ phương trình, đơn vị có số mũ…) viết bằng LaTeX đặt trong cặp dấu $…$, nằm ngay trong câu. Ví dụ: $\\frac{a+b}{2}$, $\\sqrt{x^2+1}$, $\\sqrt[3]{8}$, $x^{n+1}$, $a_n$, $\\log_2 x$, $\\vec{F}$, $\\overrightarrow{AB}$, $\\widehat{ABC}$, $\\int_0^1 f(x)\\,dx$, $\\lim_{x \\to +\\infty} f(x)$, $\\left| x \\right|$, $x \\in \\mathbb{R}$, $\\pi$, $\\Delta$, $\\le$, $\\ge$, $\\ne$, $\\pm$, $\\infty$.
+2. Công thức lớn hoặc cần đứng riêng (hệ phương trình, biểu thức dài, bảng số liệu, bảng biến thiên) dùng $$…$$, vẫn viết trên cùng dòng của câu; web tự tách thành dòng riêng và căn giữa. Ví dụ: $$\\begin{cases} x + y = 3 \\\\ 2x - y = 0 \\end{cases}$$
+3. Hóa học viết bằng \\ce{…}, không cần thêm dấu $:
+- chất và ion: \\ce{H2SO4}, \\ce{CuSO4.5H2O}, \\ce{Fe^3+}, \\ce{SO4^2-}, \\ce{OH-};
+- phản ứng: \\ce{Fe + 2HCl -> FeCl2 + H2 ^} (khí bay lên: dấu cách rồi ^), \\ce{BaCl2 + Na2SO4 -> BaSO4 v + 2NaCl} (kết tủa: dấu cách rồi v);
+- điều kiện ghi trên mũi tên: \\ce{2KClO3 ->[t^\\circ, MnO2] 2KCl + 3O2}; thuận nghịch: \\ce{N2 + 3H2 <=> 2NH3};
+- đồng vị, phóng xạ: \\ce{^{235}_{92}U}, \\ce{^{14}_{6}C -> ^{14}_{7}N + ^{0}_{-1}e};
+- công thức cấu tạo thu gọn: \\ce{CH3-CH2-OH}, \\ce{CH2=CH2}, \\ce{HC#CH}.
+4. Chữ tiếng Việt và đơn vị nằm trong công thức đặt trong \\text{…}, cách số bằng "\\ ": $v = 20\\ \\text{m/s}$, $t = 25\\ ^\\circ\\text{C}$, $W_{\\text{đ}}$, $\\Delta_r H^\\circ_{298} = -92\\ \\text{kJ}$. Đơn vị có số mũ: $\\text{m/s}^2$, $\\text{kg/m}^3$. Lũy thừa của 10: $1,5 \\cdot 10^{-3}$.
+5. Số thập phân trong công thức giữ dấu phẩy như đề gốc ($9,8$; $-285,8$); web tự căn đúng khoảng cách.
+6. Mỗi công thức nằm gọn trên một dòng; đóng đủ mọi cặp $…$, $$…$$, {…}, \\left( … \\right). Không dùng \\( \\), \\[ \\], \\begin{equation}, \\label, \\tag, \\newcommand, \\usepackage và các gói ngoài như siunitx (\\SI), chemfig, tikz.
+7. Bảng số liệu: $$\\begin{array}{|c|c|c|} \\hline \\text{Chất} & \\text{X} & \\text{Y} \\\\ \\hline \\text{Nhiệt độ sôi} (^\\circ\\text{C}) & 100 & 78,3 \\\\ \\hline \\end{array}$$; chữ trong ô đặt trong \\text{…}. Bảng biến thiên cũng dùng array, mũi tên đi lên, đi xuống là \\nearrow, \\searrow.
+8. Không dùng thẻ HTML như <sub>, <sup>, <b>, <i>, <table> vì web hiện nguyên văn; chỉ dùng <br /> để xuống dòng.
+9. Ký hiệu đơn lẻ trong lời văn như °C, %, ±, →, α vẫn có thể giữ dạng Unicode. Dấu $ thật (tiền tệ) viết là \\$, ví dụ \\$50.
+
+=== 4. TỰ KIỂM TRA TRƯỚC KHI TRẢ LỜI ===
 - Số câu đầu ra khớp số câu trong đề gốc (trừ các câu đã ghi chú là bỏ qua).
 - Mọi câu đều có thẻ [MC], [TF] hoặc [SA].
 - Mỗi câu [MC] có đủ 4 lựa chọn A–D và đúng 1 dấu *.
 - Mỗi câu [TF] có đủ 4 nhận định A–D, dấu * đúng với đáp án.
 - Mỗi câu [SA] kết thúc bằng dòng "Đáp án:" chỉ chứa số hợp lệ.
+- Mọi công thức và ký hiệu của đề gốc đều còn đủ; mỗi dấu $ đều có cặp, mỗi { đều có }; không còn công thức viết dạng chữ thô như x^2, sqrt(…) nằm ngoài $…$.
 - Không còn tiêu đề phần, hướng dẫn hay bảng đáp án lẫn trong khối code.
 
-=== 4. CÁCH TRẢ LỜI ===
+=== 5. CÁCH TRẢ LỜI ===
 Trả lời đúng theo thứ tự sau, không thêm lời dẫn:
 1. Một dòng "Tên đề: …" (gợi ý tên ngắn gọn dựa theo đề gốc).
 2. MỘT khối code duy nhất (\`\`\`text … \`\`\`) chứa toàn bộ đề đã chuyển, không có dòng trống, không có chú thích nào bên trong.
 3. Phần "Ghi chú" (chỉ khi cần): liệt kê ngắn gọn các câu thiếu đáp án, câu có hình, câu bị bỏ qua, chỗ đọc không chắc chắn (ảnh mờ, chữ bị che…).
 Nếu đề quá dài, hãy chia thành nhiều lượt: mỗi lượt là một khối code, đánh số câu nối tiếp lượt trước, cuối lượt ghi "Còn tiếp". Tôi sẽ nhắn "tiếp tục" để nhận phần sau rồi dán nối vào cuối.`;
+const MXX=["$\\frac{1}{2}mv^2$", "$\\sqrt{x^2+1}$", "$\\overrightarrow{AB}$, $\\widehat{ABC}$", "$\\int_0^1 x^2\\,dx$", "$g = 9,8\\ \\text{m/s}^2$", "\\ce{2H2 + O2 ->[t^\\circ] 2H2O}", "\\ce{Fe^3+ + 3OH- -> Fe(OH)3 v}", "\\ce{SO4^2-}, \\ce{^{235}_{92}U}"];
 const SYN=()=>`<p>Mỗi câu bắt đầu bằng <code>Question 1:</code> hoặc <code>Câu 1:</code>. Dùng <code>&lt;br /&gt;</code> để xuống dòng trong một câu.</p>
 <h4><i class="d m"></i>Trắc nghiệm</h4><p>Một dấu <code>*</code> trước đáp án đúng.</p><pre class="cx hlc">${hlx('Question 1: 2 + 3 = ?\nA. 4\n*B. 5\nC. 6\nD. 7')}</pre>
 <h4><i class="d t"></i>Đúng/Sai</h4><p>Dấu <code>*</code> trước mỗi nhận định đúng. Nếu cả 4 đều sai, thêm <code>[TF]</code>.</p><pre class="cx hlc">${hlx('Question 2 [TF]: Về số nguyên tố:\n*A. 2 là số nguyên tố.\nB. 1 là số nguyên tố.\n*C. 7 là số nguyên tố.\nD. 9 là số nguyên tố.')}</pre>
-<h4><i class="d s"></i>Trả lời ngắn</h4><p>Không có A–D, dòng cuối ghi <code>Đáp án:</code> là một số thực, dùng dấu phẩy hoặc chấm. Chấp nhận nhiều đáp án thì ngăn bằng dấu <code>;</code>.</p><pre class="cx hlc">${hlx('Question 3 [SA]: Nghiệm của 2x + 7 = 2?\nĐáp án: -2,5')}</pre>`;
-const Cr=()=>`<div class="pt"><h2>${ED?'Sửa đề':'Tạo đề'}</h2><p class="mu">Dán toàn bộ đề dạng text. Hệ thống tự nhận diện dạng câu, tô màu cú pháp và báo lỗi ngay khi bạn gõ.</p></div>
+<h4><i class="d s"></i>Trả lời ngắn</h4><p>Không có A–D, dòng cuối ghi <code>Đáp án:</code> là một số thực, dùng dấu phẩy hoặc chấm. Chấp nhận nhiều đáp án thì ngăn bằng dấu <code>;</code>.</p><pre class="cx hlc">${hlx('Question 3 [SA]: Nghiệm của 2x + 7 = 2?\nĐáp án: -2,5')}</pre>
+<h4><i class="d x"></i>Công thức Toán, Lí, Hóa</h4><p>Đặt công thức trong <code>$…$</code>. Công thức lớn, hệ phương trình, bảng số liệu dùng <code>$$…$$</code> để đứng riêng một dòng. Hóa học viết <code>\\ce{…}</code>, không cần dấu $. Muốn hiện dấu $ thật thì viết <code>\\$</code>.</p><div class="mxg">${MXX.map(x=>`<code class="hlc">${hx(x)}</code><span>${fm(x)}</span>`).join('')}</div>`;
+const Cr=()=>`<div class="pt"><h2>${ED?'Sửa đề':'Tạo đề'}</h2><p class="mu">Dán toàn bộ đề dạng text. Hệ thống tự nhận diện dạng câu, tô màu cú pháp và báo lỗi ngay khi bạn gõ. Hiển thị được công thức Toán, Lí, Hóa (xem Cú pháp các dạng câu).</p></div>
 <div class="g"><label class="fl3" for="ti">Tên đề</label><input id="ti" maxlength="120" value="${esc(DRAFT.t)}" placeholder="VD: Ôn tập Unit 3"><label class="fl3" for="de">Mô tả <span>(không bắt buộc)</span></label><input id="de" maxlength="300" value="${esc(DRAFT.d)}">
 <div class="edh"><label class="fl3" for="sr">Nội dung đề</label><button class="b sm" data-a="sample">${I('spark',15)}<span>Dùng đề mẫu</span></button></div>
 <div class="ed${IOS?' ios':''}"><pre class="hlc" id="hl" aria-hidden="true">${hlx(DRAFT.s)}</pre><textarea id="sr" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Question 1: ...">${esc(DRAFT.s)}</textarea></div>
-<details class="dz"><summary>${I('info',16)}<span>Cú pháp các dạng câu</span></summary><div class="dzb">${SYN()}</div></details><div class="aip"><i class="aii">${I('spark',20,2)}</i><div class="ait"><b>Chuyển đề có sẵn bằng AI</b>Có đề Word, PDF hay ảnh kèm đáp án? Copy prompt này, gửi kèm file cho AI (ChatGPT, Claude, Gemini…) rồi dán kết quả vào ô trên.</div><button class="b p sm2" data-a="aip">${I('copy',16)}<span>Copy prompt</span></button></div></div>
+<details class="dz"><summary>${I('info',16)}<span>Cú pháp các dạng câu</span></summary><div class="dzb">${SYN()}</div></details><div class="aip"><i class="aii">${I('spark',20,2)}</i><div class="ait"><b>Chuyển đề có sẵn bằng AI</b>Có đề Word, PDF hay ảnh kèm đáp án? Copy prompt này, gửi kèm file cho AI (ChatGPT, Claude, Gemini…) rồi dán kết quả vào ô trên. Công thức và ký hiệu Toán, Lí, Hóa được giữ nguyên.</div><button class="b p sm2" data-a="aip">${I('copy',16)}<span>Copy prompt</span></button></div></div>
 <div id="pv"></div><div id="cd"></div>`;
+/* Cảnh báo (không chặn tạo mã): công thức sai cú pháp, dấu $ chưa đóng */
+function mxWarn(qs){const w=[];qs.forEach((q,i)=>{let dl=0;[q.s,...(q.o||[])].forEach(x=>{if(!RXQ.test(x))return;for(const k of mxSplit(x)){
+  if(k.m){const e=mxErr(k);if(e)w.push(`Câu ${i+1}: công thức “${k.r.length>48?k.r.slice(0,46)+'…':k.r}” chưa đúng cú pháp (${e.length>80?e.slice(0,78)+'…':e}). Học sinh sẽ thấy công thức này ở dạng chữ thường.`)}
+  else if(!dl&&/(^|[^\\])\$[^$\n]*[\\^_{}]/.test(k.r)){dl=1;w.push(`Câu ${i+1}: có dấu $ chưa đóng nên công thức chưa hiện được. Công thức cần đủ cặp $…$; nếu là ký hiệu tiền tệ thì viết \\$.`)}}})});return w}
+const mwH=qs=>{const w=mxWarn(qs);return w.length?`<div class="er wr" role="status">${w.slice(0,20).map(x=>`<div>${I('warn',16)}<span>${esc(x)}</span></div>`).join('')}${w.length>20?`<div><span>… và ${w.length-20} cảnh báo khác</span></div>`:''}</div>`:''};
 function pv(){const e=$('#pv');if(!e)return;const{qs,errs}=parse(DRAFT.s);if(qs.length>2000)errs.unshift(`Đề có ${qs.length.toLocaleString('vi-VN')} câu, vượt giới hạn 2.000 câu. Hãy chia thành nhiều đề nhỏ hơn.`);
- e.innerHTML=!DRAFT.s.trim()?'':`<div class="g"><div class="pvh"><h2>Xem trước</h2><span class="cnt">${qs.length} câu</span></div>${qs.length?tyc(qs):''}${errs.length?`<div class="er" role="alert">${errs.map(x=>`<div>${I('warn',16)}<span>${esc(x)}</span></div>`).join('')}</div>`:`<div class="okm">${I('check',16,2.6)}Không có lỗi</div>`}
+ e.innerHTML=!DRAFT.s.trim()?'':`<div class="g"><div class="pvh"><h2>Xem trước</h2><span class="cnt">${qs.length} câu</span></div>${qs.length?tyc(qs):''}${errs.length?`<div class="er" role="alert">${errs.map(x=>`<div>${I('warn',16)}<span>${esc(x)}</span></div>`).join('')}</div>`:`<div class="okm">${I('check',16,2.6)}Không có lỗi</div>`}${mwH(qs)}
  ${qs.slice(0,PVA?qs.length:60).map((q,i)=>`<div class="pq"><div class="qn"><span class="tg ${q.y}">${TYN[q.y]}</span><b>Câu ${i+1}</b></div><div class="pqs">${fm(q.s)}</div>${q.y==='s'?`<div class="mu ck">Đáp án: ${q.c.map(nd).join(' hoặc ')}</div>`:q.o.map((o,j)=>{const r=q.y==='m'?q.c===j:q.c[j];return`<div class="mu${r?' ck':''}">${L[j]}. ${fm(o)}${q.y==='m'?(r?' ✓':''):(r?' — Đúng':' — Sai')}</div>`}).join('')}</div>`).join('')}${qs.length>60&&!PVA?`<div class="pvm"><span class="mu">Đang hiển thị 60/${qs.length} câu cho nhẹ máy. Tất cả các câu vẫn đã được kiểm tra lỗi.</span><button class="b sm2" data-a="pva">Hiện tất cả</button></div>`:''}
  <button class="b p xl" data-a="make" ${errs.length||!qs.length?'disabled':''}>${I('spark',18)}<span>Tạo mã đề</span></button></div>`}
 function scr(el,txt){if(!el||RM()||LITE())return;const N=Math.min(txt.length,260),A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',t0=performance.now();
@@ -2235,7 +2419,7 @@ function draw(a,vt,qn){document.documentElement.setAttribute('data-pg',V);if(a==
  if(V==='result'){lbAuto();lbPeek();lbBoot();if(a===1){const first=!G.cf;if(first){G.cf=1;edge();SFX.rev()}cu(first)}else{const s=$('.hs');if(s)s.classList.add('still')}
   const c=$('.cmp');if(c&&c.scrollHeight>c.clientHeight+2)c.classList.add('ov')}
  if(V==='home')jcLive(1);if(a===1)watch()}
-function go(v){if((V==='play'||V==='parts')&&v!=='play'&&v!=='parts'&&v!=='result')lpSend(0);V=v;if(v==='result'){cmAll();if(!G.fin){G.t1=Date.now();if(CUR&&G.it.length===EX.q.length)upd(score());lpSend(1)}G.fin=1}R(1)}
+function go(v){if((V==='play'||V==='parts')&&v!=='play'&&v!=='parts'&&v!=='result')lpSend(0);V=v;if(v==='result'){cmAll();if(!G.fin){G.t1=Date.now();if(CUR&&G.it.length===EX.q.length)upd(score());lpSend(1)}G.fin=1}if(MXS!==2&&/^(?:setup|parts|play)$/.test(v)&&exMx(EX))mxLoad();R(1)}
 async function openCode(c,rec,tr){try{EX=await decode(c);TRY=tr?1:0;ERR='';FID='';EC=c.replace(/\s+/g,'');CUR=rec?track(c):'';SFX.open();optOn();go('setup')}catch(e){ERR=e.message;SFX.er();R()}}
 
 /* ---------- Chọn phần: thẻ ở Lộ trình, thanh Đổi phần khi đang làm, bảng chọn phần trượt từ dưới lên ---------- */
