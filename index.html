@@ -1760,7 +1760,7 @@ function start(idx){
  const FK=new Set(((ld(KF).find(x=>x.id===eid()))||{qs:[]}).qs.map(qk));
  G={i:0,fin:0,t0:Date.now(),st:0,bs:0,sp,it:ids.map(k=>{const q=EX.q[k];return{q,ord:OPT.a?sh([0,1,2,3]):[0,1,2,3],a:q.y==='t'?[null,null,null,null]:null,v:'',f:FK.has(qk(q))}})};skScale(G.it.length);
  if(sp){G.parts=[];G.it.forEach((t,i)=>{const p=G.parts[G.parts.length-1];if(p&&p.y===t.q.y)p.e=i;else G.parts.push({y:t.q.y,s:i,e:i})})}
- G.nm=TRY?'':NMQ;logS();SFX.start();go(sp?'parts':'play')}
+ G.nm=TRY?'':NMQ;logS();SFX.start();go(sp?'parts':'play');rsNew()}
 
 /* ---------- Trả lời ngắn ---------- */
 const SAH='Phần thập phân dùng dấu phẩy hoặc dấu chấm, ví dụ 12; −3,5; 0,25',SAB='Chưa đúng dạng số. Ví dụ hợp lệ: 12; −3,5; 0,25';
@@ -1771,7 +1771,7 @@ function saUI(t){const q=t.q;
 function saIn(el){const kp=s=>s.replace(/[^\d.,+\-−–]/g,'').replace(/[-–]/g,'−'),v0=el.value,v1=kp(v0);
  if(v1!==v0){const p=kp(v0.slice(0,el.selectionStart||0)).length;el.value=v1;try{el.setSelectionRange(p,p)}catch(_){}}
  const t=G&&G.it[G.i],w=el.value,ok=num(w)!=null,x=!!w.trim()&&!ok,b=$('#sab'),h=$('#sah');
- if(t)t.v=w;
+ if(t){t.v=w;rsQ()}
  if(b)b.disabled=!ok;if(h){h.classList.toggle('bad',x);h.textContent=x?SAB:SAH}}
 function subSA(){const t=G&&G.it[G.i];if(!t||t.q.y!=='s'||t.a!=null)return;
  const e=$('#sai'),v=((e?e.value:t.v)||'').trim(),n=num(v);
@@ -2246,8 +2246,8 @@ function gfx(){const m=PM==='auto'?'auto':PM==='lite'?'lite':'full',e=PE()==='li
  return{graphics_mode:PMN[m][0],graphics_active:PMN[e][0],graphics_reason:m==='auto'?(PW||(PNEED?'đang đo cấu hình máy':'theo kết quả đo lần trước')):'người dùng tự chọn'}}
 /* Âm thanh và giao diện lúc làm bài; đổi giữa chừng thì ghi "lúc đầu → bây giờ" */
 const sndNow=()=>MUTE?'Tắt':VOL==='s'?'Bật · nhỏ':'Bật · vừa',thNow=()=>(isDark()?'Tối':'Sáng')+(TH==='auto'?' · theo máy':''),chg=(a,b)=>!a||a===b?b:a+' → '+b;
-function logS(){const g=G,att=ATT||(FID?'Ôn câu đánh dấu':g.it.length===EX.q.length?'Cả bài':'Một phần');ATT='';if(!SBON||!EX||!g||TRY)return;let gx={};try{gx=gfx()}catch(_){}g.sd0=sndNow();g.th0=thNow();
- g.sid=devInfo().then(d=>sbRpc('log_session',{p:Object.assign({exam_id:xid(),exam_title:EX.t,question_count:g.it.length,attempt:att+(g.sp?' · chia phần':''),device_id:devId(),name:g.nm||'',sound:g.sd0,theme:g.th0},d,gx)})).then(r=>typeof r==='string'?r:null,()=>null)}
+function logS(){const g=G,att=ATT||(FID?'Ôn câu đánh dấu':g.it.length===EX.q.length?'Cả bài':'Một phần');ATT='';g.att=att;if(!SBON||!EX||!g||TRY)return;let gx={};try{gx=gfx()}catch(_){}g.sd0=sndNow();g.th0=thNow();
+ g.sid=devInfo().then(d=>sbRpc('log_session',{p:Object.assign({exam_id:xid(),exam_title:EX.t,question_count:g.it.length,attempt:att+(g.sp?' · chia phần':''),device_id:devId(),name:g.nm||'',sound:g.sd0,theme:g.th0},d,gx)})).then(r=>typeof r==='string'?r:null,()=>null);g.sid.then(x=>{if(x){g.sidv=x;if(G===g)rsSave()}})}
 /* Ghi điểm trong lúc làm (kể cả khi bỏ dở): sau câu trả lời đầu tiên gửi ngay, sau đó gom lại tối đa 10 giây một lần;
    gửi thêm khi chuyển app / tắt trang / thoát ra ngoài, và lần cuối lúc nộp bài (khoá điểm). Lỗi mạng thì bỏ qua, lần sau gửi bù */
 let LPT=0,LPMS=10000;
@@ -2259,6 +2259,32 @@ function lpSend(fin,ka){const g=G;if(!SBON||TRY||!g||!g.sid||!g.it||g.lpd)return
 function lpTick(){const g=G;if(!SBON||TRY||!g||!g.sid||g.lpd||LPT)return;LPT=setTimeout(()=>{LPT=0;if(G===g)lpSend(0)},Math.max(600,LPMS-(Date.now()-(g.lpt||0))))}
 const lpOut=()=>{if(G&&(V==='play'||V==='parts'))lpSend(0,1)};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')lpOut()});addEventListener('pagehide',lpOut);
+/* ---------- Tự lưu bài đang làm: lỡ tải lại trang, tắt app, hết pin… mở lại là làm tiếp đúng câu đang dở, nhật ký vẫn là một lượt ----------
+   Lưu ngay trên máy: phần cố định (đề, thứ tự câu và đáp án, cài đặt) lưu một lần lúc bắt đầu; câu trả lời, câu đang xem, câu đánh dấu, chuỗi đúng lưu sau mỗi thao tác.
+   Nộp bài hoặc bấm Trang chủ giữa chừng (bỏ bài như trước) thì xoá. Giờ làm bài vẫn chạy cả lúc trang bị tắt; quá 1 ngày thì bỏ (Supabase cũng chỉ nhận cập nhật trong 1 ngày). */
+const RSK='sx:rs',RDK='sx:rd',RSMAX=864e5;let RST=0;
+const rsOn=()=>!!G&&!G.fin&&!!G.rid&&!!G.it&&(V==='play'||V==='parts');
+function rsClr(){clearTimeout(RST);RST=0;try{localStorage.removeItem(RSK);localStorage.removeItem(RDK)}catch(_){}}
+function rsSave(){clearTimeout(RST);RST=0;if(!rsOn())return;const g=G;
+ try{localStorage.setItem(RDK,JSON.stringify({rid:g.rid,v:V,i:g.i,st:g.st||0,bs:g.bs||0,a:g.it.map(t=>t.a),vv:g.it.map(t=>t.v||''),f:g.it.map(t=>t.f?1:0),sid:g.sidv||''}))}catch(_){}}
+function rsQ(){if(!RST&&rsOn())RST=setTimeout(rsSave,150)}
+function rsNew(){const g=G;if(!g||!g.it)return;g.rid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+ try{localStorage.setItem(RSK,JSON.stringify({rid:g.rid,ex:EX,ec:EC,fid:FID,ft:FT,cur:CUR,try:TRY,opt:OPT,sp:g.sp,parts:g.parts||null,ks:g.it.map(t=>EX.q.indexOf(t.q)),ord:g.it.map(t=>t.ord),t0:g.t0,nm:g.nm||'',att:g.att||'',sd0:g.sd0||'',th0:g.th0||''}));rsSave()}catch(_){g.rid='';rsClr()}}
+function rsLoad(){try{const s=JSON.parse(localStorage.getItem(RSK)),d=JSON.parse(localStorage.getItem(RDK)),n=s&&Array.isArray(s.ks)?s.ks.length:0;
+  if(!n||!d||d.rid!==s.rid||!s.ex||!Array.isArray(s.ex.q)||!(Date.now()-s.t0<RSMAX)||!Array.isArray(s.ord)||s.ord.length!==n||!Array.isArray(d.a)||d.a.length!==n||s.ks.some(k=>!s.ex.q[k]))return null;
+  return{s,d}}catch(_){return null}}
+function rsGo(o){const{s,d}=o,n=s.ks.length;
+ EX=s.ex;EC=s.ec||'';FID=s.fid||'';FT=s.ft||'';CUR=s.cur||'';TRY=s.try?1:0;ERR='';OPT=Object.assign({},OPT,s.opt);
+ G={i:Math.min(n-1,Math.max(0,d.i|0)),fin:0,t0:s.t0,st:d.st|0,bs:d.bs|0,sp:!!s.sp,rid:s.rid,nm:s.nm||'',att:s.att||'',sd0:s.sd0,th0:s.th0,skR:d.st|0,psh:1,hbn:1,
+  it:s.ks.map((k,x)=>({q:EX.q[k],ord:s.ord[x],a:d.a[x]==null?(EX.q[k].y==='t'?[null,null,null,null]:null):d.a[x],v:(d.vv||[])[x]||'',f:!!(d.f||[])[x]}))};
+ if(G.sp)G.parts=s.parts;skScale(n);
+ if(d.sid){G.sidv=d.sid;G.sid=Promise.resolve(d.sid)}else{ATT=G.att;logS()}
+ go(d.v==='parts'&&G.sp&&G.parts?'parts':'play');rsSave();lpSend(0);
+ setTimeout(()=>{if(G&&G.rid===s.rid)toast('Đã mở lại bài đang làm dở, làm tiếp nhé','ok')},420);return true}
+/* Mở lại khi vào trang (không kèm link đề khác), hoặc khi mở đúng đề đang làm dở bằng link, mã đề, thư viện */
+function rsBoot(){const o=rsLoad();if(o)return rsGo(o);rsClr();return false}
+function rsTry(c){const o=rsLoad();return!!(o&&!o.s.try&&!o.s.fid&&o.s.ec&&o.s.ec===String(c).replace(/\s+/g,'')&&rsGo(o))}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')rsSave()});addEventListener('pagehide',rsSave);
 /* ---------- Bảng thi đua ---------- */
 const lbOk=()=>SBON&&!FID&&!TRY&&!!G&&!!EX&&G.it.length===EX.q.length,nmNeed=()=>SBON&&!FID&&!TRY;
 const lbS=()=>Math.round(score()*100)/100,lbD=()=>Math.max(1,Math.round(((G.t1||Date.now())-G.t0)/1000));
@@ -2385,7 +2411,7 @@ function qswap(a,d){const old=$('.qc'),lt=LITE();let gh=null;
  if(old&&!RM()&&!lt){gh=document.createElement('div');gh.className='qx '+(d==='prev'?'qxp':'qxn');gh.setAttribute('aria-hidden','true');gh.innerHTML=old.innerHTML;gh.querySelectorAll('.qx').forEach(e=>e.remove());gh.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));gh.querySelectorAll('[data-a]').forEach(e=>e.removeAttribute('data-a'))}
  draw(a,0,d);const c=$('.qc');if(c&&gh){c.appendChild(gh);setTimeout(()=>gh.remove(),190)}
  if(lt&&c&&!RM()&&c.animate)try{c.animate([{opacity:.15,transform:`translate3d(${d==='prev'?-18:18}px,0,0)`},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})}catch(e){}}
-function R(a){const d=a===2?'soft':DIR;DIR='';
+function R(a){rsQ();const d=a===2?'soft':DIR;DIR='';
  if(a&&(d==='next'||d==='prev'))return qswap(a,d);
  if(a&&!NOVT&&!LITE()&&!WK&&document.startViewTransition&&!RM()){const h=document.documentElement,t0=performance.now();h.dataset.dir=d;h.classList.add('vt');VTN++;VB=1;
   try{const t=document.startViewTransition(()=>{VB=0;if(performance.now()-t0>280)NOVT=1;draw(a,1)}),cl=()=>{VB=0;if(--VTN<=0){VTN=0;h.classList.remove('vt')}};t.finished.then(cl,cl);t.ready.catch(()=>{});return}catch(e){VB=0;VTN=Math.max(0,VTN-1);h.classList.remove('vt')}}
@@ -2419,8 +2445,8 @@ function draw(a,vt,qn){document.documentElement.setAttribute('data-pg',V);if(a==
  if(V==='result'){lbAuto();lbPeek();lbBoot();if(a===1){const first=!G.cf;if(first){G.cf=1;edge();SFX.rev()}cu(first)}else{const s=$('.hs');if(s)s.classList.add('still')}
   const c=$('.cmp');if(c&&c.scrollHeight>c.clientHeight+2)c.classList.add('ov')}
  if(V==='home')jcLive(1);if(a===1)watch()}
-function go(v){if((V==='play'||V==='parts')&&v!=='play'&&v!=='parts'&&v!=='result')lpSend(0);V=v;if(v==='result'){cmAll();if(!G.fin){G.t1=Date.now();if(CUR&&G.it.length===EX.q.length)upd(score());lpSend(1)}G.fin=1}if(MXS!==2&&/^(?:setup|parts|play)$/.test(v)&&exMx(EX))mxLoad();R(1)}
-async function openCode(c,rec,tr){try{EX=await decode(c);TRY=tr?1:0;ERR='';FID='';EC=c.replace(/\s+/g,'');CUR=rec?track(c):'';SFX.open();optOn();go('setup')}catch(e){ERR=e.message;SFX.er();R()}}
+function go(v){if((V==='play'||V==='parts')&&v!=='play'&&v!=='parts'&&v!=='result'){lpSend(0);rsClr()}V=v;if(v==='result'){rsClr();cmAll();if(!G.fin){G.t1=Date.now();if(CUR&&G.it.length===EX.q.length)upd(score());lpSend(1)}G.fin=1}if(MXS!==2&&/^(?:setup|parts|play)$/.test(v)&&exMx(EX))mxLoad();R(1)}
+async function openCode(c,rec,tr){if(!tr){let ok=0;try{ok=rsTry(c)}catch(_){rsClr()}if(ok)return}try{EX=await decode(c);TRY=tr?1:0;ERR='';FID='';EC=c.replace(/\s+/g,'');CUR=rec?track(c):'';SFX.open();optOn();go('setup')}catch(e){ERR=e.message;SFX.er();R()}}
 
 /* ---------- Chọn phần: thẻ ở Lộ trình, thanh Đổi phần khi đang làm, bảng chọn phần trượt từ dưới lên ---------- */
 Object.assign(ICO,{chevD:'<path d="M6 9.5l6 6 6-6"/>',
@@ -2564,5 +2590,6 @@ try{Object.assign(DRAFT,JSON.parse(localStorage.getItem('sx:draft'))||{})}catch(
 setInterval(()=>{const e=$('#lt');if(e&&G)e.textContent=mmss(((G.t1||Date.now())-G.t0)/1000)},1000);
 applyTh();pmInit();applyPM();draw(1,0);setTimeout(autoProbe,700);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&PNEED)setTimeout(autoProbe,700)});
-try{const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith(PFX)){try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}openCode(h,1)}else if(h.startsWith(MP)){const q=mpParse(h);try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}if(q){V='join';draw(0,0);openMP(q)}}}catch(e){}
+let RSB=1;try{const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith(PFX)){RSB=0;try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}openCode(h,1)}else if(h.startsWith(MP)){const q=mpParse(h);try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}if(q){RSB=0;V='join';draw(0,0);openMP(q)}}}catch(e){}
+if(RSB)try{rsBoot()}catch(e){rsClr()}
 </script></body></html>
